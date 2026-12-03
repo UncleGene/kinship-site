@@ -31,8 +31,8 @@ and [import settings schema](src/kinship/schema/import-config-v1.schema.json) in
 Update their examples and tests when either format changes. Use a new major format version for a
 breaking change.
 
-When runtime dependencies change, regenerate the hashed lockfile with `pip-tools` in a scratch
-environment.
+When runtime dependencies change, regenerate the hashed lockfile with `pip-tools` in a Python 3.12 scratch
+environment so the lock includes dependencies needed by the oldest supported Python version.
 
 ```sh
 pip-compile --generate-hashes --strip-extras --no-header -o requirements.lock pyproject.toml

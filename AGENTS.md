@@ -21,7 +21,7 @@ Use Python with venv and pip. `build` writes the tree to serve at `<out>/site/` 
 python3 -m venv .venv && . .venv/bin/activate   # once per checkout
 pip install -e '.[dev]'                          # install
 pip install --require-hashes -r requirements.lock && pip install --no-deps 'git+<repo>@<SHA>'  # install a pinned release
-pip-compile --generate-hashes --strip-extras --no-header -o requirements.lock pyproject.toml  # after changing dependencies (pip-tools in a scratch venv)
+pip-compile --generate-hashes --strip-extras --no-header -o requirements.lock pyproject.toml  # after changing dependencies (pip-tools in a Python 3.12 scratch venv)
 ruff check . && ruff format --check .            # lint
 pytest                                           # all tests
 pytest tests/privacy                             # privacy suite (from M1.2)
