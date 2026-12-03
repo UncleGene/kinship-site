@@ -1,0 +1,63 @@
+{% from "macros.html" import t with context %}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% if noindex %}
+<meta name="robots" content="noindex, nofollow">
+{% endif %}
+<title>{% block title %}{% endblock %}</title>
+{% for code, _, href in alternates %}
+<link rel="alternate" hreflang="{{ code }}" href="{{ href }}">
+{% endfor %}
+<link rel="stylesheet" href="{{ stylesheet }}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body{% if wide is defined and wide %} class="wide"{% endif %}>
+<a class="skip" href="#main">{{ ui.skip_to_content }}</a>
+{% set pinned = self.pinned() | trim %}
+<header{% if pinned %} class="pinned"{% endif %}>
+<div class="masthead">
+<a class="brand" href="{{ home }}">{{ t(site_title) }}</a>
+<nav aria-label="{{ ui.sections }}">
+<ul>
+{% for link in nav %}
+<li><a href="{{ link.href }}">{{ link.label }}</a></li>
+{% endfor %}
+{% for code, name, href in alternates if code != lang %}
+<li><a href="{{ href }}" hreflang="{{ code }}" lang="{{ code }}">{{ name }}</a></li>
+{% endfor %}
+</ul>
+</nav>
+</div>
+{# a page's name and section bar, pinned under the site header with it (ADR-063) #}
+{% block pinned %}{% endblock %}
+</header>
+{% if pinned %}
+<script>
+// the pinned header's height, so the tree panel and section anchors sit below it
+(() => {
+  const head = document.querySelector("header.pinned");
+  const set = () => document.documentElement.style.setProperty("--pinned", head.offsetHeight + "px");
+  new ResizeObserver(set).observe(head);
+  set();
+})();
+</script>
+{% endif %}
+{% if crumbs %}
+<nav class="crumbs" aria-label="{{ ui.you_are_here }}">
+<ol>
+{% for c in crumbs %}
+<li>{% if c.href %}<a href="{{ c.href }}">{{ t(c.name) }}</a>{% else %}<span aria-current="page">{{ t(c.name) }}</span>{% endif %}</li>
+{% endfor %}
+</ol>
+</nav>
+{% endif %}
+<main id="main" tabindex="-1">
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, media_file, crop_list with context %}
+{% block title %}{{ photo.title.text }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ t(photo.title) }}</h1>
+{% if photo.date %}
+<p class="sub">{{ photo.date }}</p>
+{% endif %}
+{{ media_file(photo.file) }}
+{% if photo.caption %}
+<p class="lede">{{ t(photo.caption) }}</p>
+{% endif %}
+{% if photo.persons %}
+<h2>{{ ui.depicted }}</h2>
+<ul class="chips">
+{% for m in photo.persons %}
+<li>{{ member(m) }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{{ crop_list(photo.crops) }}
+{% endblock %}

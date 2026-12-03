@@ -1,0 +1,23 @@
+# Real bundles and build output never enter the repository (R-09)
+/bundle/
+/dist/
+
+# Maintainer's inbox: outside reports and notes, read and then deleted
+/inbox/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+/build/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Node packages for the accessibility tests
+/node_modules/

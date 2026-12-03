@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member with context %}
+{% block title %}{{ ui.surnames }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ ui.surnames }}</h1>
+<p>{% for g in groups %}<a href="#s{{ loop.index }}">{{ g.surname }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% for g in groups %}
+<section>
+<h2 id="s{{ loop.index }}">{{ g.surname }}</h2>
+<ul class="name-list">
+{% for m in g.persons %}
+<li>{{ member(m) }}{% if m.years %} <span class="years">{{ m.years }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+</section>
+{% endfor %}
+{% endblock %}

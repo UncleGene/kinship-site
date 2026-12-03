@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, results_list with context %}
+{% block title %}{{ ui.search }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ ui.search }}</h1>
+<form id="search" role="search" data-index="{{ index_url }}" data-results="results" data-inplace>
+<input type="search" name="q" aria-label="{{ ui.search }}" autocomplete="off">
+<button type="submit">{{ ui.search }}</button>
+</form>
+{{ results_list("results") }}
+<noscript><p>{{ ui.search_needs_js }}</p></noscript>
+<script src="{{ script_url }}"></script>
+{% endblock %}

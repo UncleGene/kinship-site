@@ -1,0 +1,19 @@
+[
+  {
+    "id": "P1",
+    "names": [{"lang": "en", "type": "birth", "given": "Martha", "surname": "Exampleton"}],
+    "sex": "female",
+    "visibility": "public",
+    "events": [
+      {"type": "birth", "date": {"text": "1890", "quality": "exact", "from": "1890"}, "place": {"text": {"en": "Sampleford"}}},
+      {"type": "death", "date": {"text": "1960", "quality": "exact", "from": "1960"}}
+    ]
+  },
+  {
+    "id": "P2",
+    "names": [{"lang": "en", "type": "birth", "given": "Leo", "surname": "Exampleton"}],
+    "sex": "male",
+    "visibility": "family",
+    "events": [{"type": "birth", "date": {"text": "1950", "quality": "exact", "from": "1950"}}]
+  }
+]

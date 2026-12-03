@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, finding_list, claim_list, marked, weeks, page_nav with context %}
+{% from "reader.html" import reader_tree with context %}
+{# A research root's branch (ADR-046): the root's parents, their tree (ADR-049), what the
+   research found in the branch, and everyone in it by surname. #}
+{% block title %}{{ page.title.text }} · {{ site_title.text }}{% endblock %}
+{% block pinned %}
+<h1>{{ t(page.title) }}</h1>
+{% set sections = [("diagram", ui.family_tree)] if page.tree else [] %}
+{% if page.weeks %}{% set sections = sections + [("weeks", ui.by_week)] %}{% endif %}
+{% if page.narratives or page.also or page.entries %}{% set sections = sections + [("findings", ui.findings)] %}{% endif %}
+{% set sections = sections + [("people", ui.persons ~ " (" ~ page.count ~ ")")] %}
+{{ page_nav(sections) }}
+{% endblock %}
+{% block main %}
+{% if page.parents %}<p class="sub">{% for p in page.parents %}{{ member(p) }}{% if p.years %} <span class="years">{{ p.years }}</span>{% endif %}{% if not loop.last %} &amp; {% endif %}{% endfor %}</p>{% endif %}
+{% if page.tree %}{{ reader_tree(page.tree) }}{% endif %}
+{% if page.weeks %}
+<h2 id="weeks">{{ ui.by_week }}</h2>
+{{ weeks(page.weeks, 3) }}
+{% endif %}
+{% if page.narratives or page.also or page.entries %}
+<h2 id="findings">{{ ui.findings }}</h2>
+{{ finding_list(page.narratives, true, 3) }}
+{% if page.also %}<p class="small">{{ ui.also_findings }}: {% for a in page.also %}<a href="{{ a.href }}">{{ t(a.title) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if page.entries %}{{ marked(page.entries) }}{% endif %}
+{% endif %}
+<h2 id="people">{{ page.get("people_title") or ui.branch_people.format(page.count) }}</h2>
+{% for g in page.people %}
+<h3>{{ g.surname }}</h3>
+<ul class="name-list">
+{% for m in g.persons %}<li>{{ member(m) }}{% if m.years %} <span class="years">{{ m.years }}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+{% endfor %}
+{% endblock %}

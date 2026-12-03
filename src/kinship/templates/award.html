@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, award_icon, credit with context %}
+{# An award's page, its image with credit and the persons of this part who hold it; or,
+   without an award, the part's credits page (ADR-067 layout addendum, R-23) #}
+{% block title %}{% if award %}{{ award.name.text }}{% else %}{{ title.text }}{% endif %} · {{ site_title.text }}{% endblock %}
+{% block main %}
+{% if award %}
+<h1>{{ t(award.name) }}</h1>
+<figure class="award-full">{% if award.src %}<img src="{{ award.src }}" alt="{{ award.name.text }}">
+<figcaption class="small">{{ credit(award.credit) }}</figcaption>{% else %}{{ award_icon(award, 96) }}{% endif %}</figure>
+<h2>{{ ui.award_holders }}</h2>
+<ul class="chips">
+{% for m in holders %}
+<li>{{ member(m) }}</li>
+{% endfor %}
+</ul>
+<p class="small"><a href="{{ credits_href }}">{{ ui.award_credits }}</a></p>
+{% else %}
+<h1>{{ t(title) }}</h1>
+<ul class="award-credits">
+{% for a in credits %}
+<li><span class="award-row">{{ award_icon(a, 40) }}<span><a href="{{ a.href }}">{{ t(a.name) }}</a>{% if a.credit %}<span class="small award-note">{{ credit(a.credit) }}</span>{% endif %}</span></span></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

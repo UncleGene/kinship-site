@@ -1,0 +1,121 @@
+{% macro t(value) -%}
+{% if value.lang == lang %}{{ value.text }}{% else %}<span lang="{{ value.lang }}">{{ value.text }}</span>{% endif %}
+{%- endmacro %}
+{% macro prose(value) -%}
+<div class="prose"{% if value.lang != lang %} lang="{{ value.lang }}"{% endif %}>{{ value.text | prose }}</div>
+{%- endmacro %}
+{% macro member(m) -%}
+{% if m.href %}<a href="{{ m.href }}">{{ t(m.name) }}</a>{% else %}<span class="private">{{ t(m.name) }}</span>{% endif %}{% if m.get("uncertain") %} <span class="tag tag-uncertain">{{ m.uncertain }}</span>{% endif %}
+{%- endmacro %}
+{% macro search_box(url, index, script) -%}
+<div class="search-wrap">
+<form class="search-box" action="{{ url }}" method="get" role="search" data-index="{{ index }}" data-results="home-results">
+<label for="home-q">{{ ui.search_prompt }}</label>
+<div><input id="home-q" type="search" name="q" autocomplete="off"><button type="submit">{{ ui.find }}</button></div>
+</form>
+{{ results_list("home-results", "results dropdown") }}
+</div>
+<script src="{{ script }}"></script>
+{%- endmacro %}
+{% macro results_list(id, classes="results") -%}
+<ul id="{{ id }}" class="{{ classes }}" data-empty="{{ ui.nothing_found }}" data-failed="{{ ui.search_failed }}" data-all="{{ ui.all_results }}" data-kinds="{{ ui.persons }}|{{ ui.documents }}|{{ ui.photos }}" data-count="{{ ui.n_found }}"></ul>
+<p id="{{ id }}-status" class="visually-hidden" role="status"></p>
+{%- endmacro %}
+{% macro cards(items, rows=false) -%}
+<ul class="cards{% if rows %} rows{% endif %}">
+{% for i in items %}
+<li><a href="{{ i.href }}">{% if i.thumb %}<img src="{{ i.thumb }}" alt="" loading="lazy">{% else %}<span class="tile" aria-hidden="true"></span>{% endif %}<span>{{ t(i.name) }}{% if i.get("new") %} <span class="tag tag-new">{{ ui.new_mark }}</span>{% endif %}</span></a></li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+{% macro finding_list(items, show_persons=false, level=3) -%}
+{% for n in items %}
+<article class="finding" id="finding-{{ n.id }}">
+<h{{ level }}>{{ t(n.title) }}</h{{ level }}>
+{{ prose(n.text) }}
+{% if (show_persons and n.persons) or n.documents %}<p class="small">{% if show_persons and n.persons %}{{ ui.persons }}: {% for m in n.persons %}{{ member(m) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if show_persons and n.persons and n.documents %} · {% endif %}{% if n.documents %}{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
+</article>
+{% endfor %}
+{%- endmacro %}
+{# the points for and against an open claim, stacked under it (ADR-068) #}
+{% macro arguments(sides) -%}
+<div class="arguments">{% for label, points in sides %}<div class="side"><strong>{{ label }}</strong><ul{% if points.lang != lang %} lang="{{ points.lang }}"{% endif %}>{% for p in points.text %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endfor %}</div>
+{%- endmacro %}
+{# with any dated claim, each line starts with its year or range (ADR-060) #}
+{% macro claim_list(claims, links=true) -%}
+{% set timeline = claims | selectattr("when") | list | length > 0 %}
+<ul class="changes{% if timeline %} timeline{% endif %}">
+{% for c in claims %}
+<li>{% if timeline %}<span class="when">{{ c.when or "" }}</span><div class="claim">{% endif %}<span class="status">{% if c.research %}<span class="tag{% if c.get("found") %} tag-new{% endif %}">{{ c.research }}</span> {% endif %}{{ c.status }}{% if c.from_family %} · {{ c.from_family }}{% endif %}</span>{% if links and c.get("short") %}<details class="more"><summary><span class="excerpt">{{ t(c.short) }}</span> <span class="toggle">{{ ui.read_more }}</span><span class="toggle-less">{{ ui.read_less }}</span></summary><span>{{ t(c.text) }}</span></details>{% else %}<span>{{ t(c.text) }}</span>{% endif %}{% set online = c.get("links") or [] %}{% if c.confidence or c.documents or online %}<span class="small">{% if c.confidence %}{{ ui.confidence_label }}: {{ c.confidence }}{% endif %}{% if c.confidence and c.documents %} · {% endif %}{% if c.documents %}{{ ui.documents }}: {% for d in c.documents %}{% if links %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% else %}{{ t(d.name) }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if online %}{% if c.confidence or c.documents %} · {% endif %}{{ ui.online }}: {% for l in online %}{% if links %}<a href="{{ l.url }}" rel="noopener noreferrer nofollow">{{ t(l.title) }}</a>{% else %}{{ t(l.title) }} ({{ l.url }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>{% endif %}{% if c.get("arguments") %}{{ arguments(c.arguments) }}{% endif %}{% if c.get("evidence") %}<div class="evidence">{% for e in c.evidence %}<figure>{% if e.text %}<blockquote class="transcription">{{ t(e.text) }}</blockquote>{% else %}<img src="{{ e.src }}" alt="{{ e.name.text }}">{% endif %}<figcaption class="small">{{ t(e.name) }}{% if e.ref %} · {{ e.ref }}{% endif %}</figcaption></figure>{% endfor %}</div>{% endif %}{% if timeline %}</div>{% endif %}</li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+{% macro crop_list(files) -%}
+{% if files %}<h2>{{ ui.crops }}</h2>
+<ul class="crops">{% for f in files %}<li>{{ media_file(f) }}</li>{% endfor %}</ul>{% endif %}
+{%- endmacro %}
+{% macro media_file(f) -%}
+{% if f.image %}<figure><a href="{{ f.href }}"><img src="{{ f.src }}" alt="{{ f.alt }}" loading="lazy"></a></figure>{% else %}<p><a href="{{ f.href }}">{{ f.alt }} (PDF)</a></p>{% endif %}
+{%- endmacro %}
+{# an award's small image, or a neutral emblem mark when it has none (ADR-067); decorative,
+   since the award's name always stands beside it #}
+{% macro award_icon(a, size=32) -%}
+{% if a.icon %}<img class="award-icon" src="{{ a.icon }}" alt="" style="width:{{ size }}px;height:{{ size }}px" loading="lazy">{% else %}<svg class="award-icon award-mark" style="width:{{ size }}px;height:{{ size }}px" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 2h8l-2 7h-4z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 11.5l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z" fill="currentColor"/></svg>{% endif %}
+{%- endmacro %}
+{# an award fact in a person's facts: its image and name link to the award's page, the
+   fact's own note under it (ADR-067 layout and note addenda) #}
+{% macro award_fact(e) -%}
+<span class="award-row"><a href="{{ e.award.href }}" tabindex="-1" aria-hidden="true">{{ award_icon(e.award) }}</a><span><a href="{{ e.award.href }}">{{ t(e.award.name) }}</a>{% if e.date or e.place or e.mark %} — {{ event_when_where(e) }}{% if e.mark %} · {{ e.mark }}{% endif %}{% endif %}{% if e.award.note %}<span class="small award-note">{{ t(e.award.note) }}</span>{% endif %}</span></span>
+{%- endmacro %}
+{% macro credit(c) -%}
+{{ c.attribution }} · <a href="{{ c.source_url }}" rel="noopener noreferrer nofollow">{{ c.license }}</a>
+{%- endmacro %}
+{% macro event_when_where(e) -%}
+{% if e.date %}{{ e.date }}{% endif %}{% if e.date and e.place %}, {% endif %}{% if e.place %}{{ t(e.place[0]) }}{% if e.place[1] %} ({{ ui.now }} {{ t(e.place[1]) }}){% endif %}{% endif %}
+{%- endmacro %}
+{# conflicting versions are listed in full, then the mark: "probably" or "the records
+   disagree" (ADR-047); other versions are folded with the other facts #}
+{% macro event_text(e) -%}
+{% if e.get("award") %}{{ t(e.award.name) }}{% if e.date or e.place %}, {% endif %}{% endif %}{{ event_when_where(e) }}{% for v in e.get("versions", []) %}; {{ event_when_where(v) }}{% endfor %}{% if e.mark %} · {{ e.mark }}{% endif %}
+{%- endmacro %}
+{# everything that puts a person "in question", under the card's own words (ADR-059):
+   events whose records disagree, then doubtful claims with their status #}
+{% macro in_question(d, level=4) -%}
+{% if d.disputed or d.doubts %}<h{{ level }} class="in-question"><span class="tag tag-questioned">{{ ui.in_question }}</span> {{ d.disputed | length + d.doubts | length }}</h{{ level }}>
+{% if d.disputed %}<ul class="disputed">{% for e in d.disputed %}<li>{{ e.label }}: {{ event_text(e) }}</li>{% endfor %}</ul>{% endif %}
+{% if d.doubts %}{{ claim_list(d.doubts) }}{% endif %}{% endif %}
+{%- endmacro %}
+{% macro marked(entries) -%}
+<ul class="marked">
+{% for e in entries %}
+<li><p>{{ member(e) }}{% if e.years %} <span class="years">{{ e.years }}</span>{% endif %}{% if e.new %} <span class="tag tag-new">{{ ui.new_mark }}</span>{% endif %}{% if e.get("found") %} <span class="small">· {{ e.found }}</span>{% endif %}</p>
+{% if e.get("line") %}<p class="small">{{ e.line }}</p>{% endif %}
+{% if e.claims %}{{ claim_list(e.claims) }}{% endif %}</li>
+{% endfor %}
+</ul>
+{%- endmacro %}
+{# research weeks newest first, earlier ones folded (ADR-045, ADR-054); `level` is the
+   week heading's level #}
+{% macro weeks(list, level) -%}
+{% for w in list %}
+{% if loop.index == 2 %}<details class="older"><summary>{{ ui.earlier_weeks }} ({{ loop.length - 1 }})</summary>{% endif %}
+<section class="week" id="{{ w.anchor }}">
+<h{{ level }}>{{ t(w.title) }}</h{{ level }}>
+{{ finding_list(w.summaries, false, level + 1) }}
+{% if w.entries %}{{ marked(w.entries) }}{% endif %}
+{% if w.confirmed %}<h{{ level + 1 }}>{{ ui.confirms_tree }}</h{{ level + 1 }}>
+{{ marked(w.confirmed) }}{% endif %}
+</section>
+{% if loop.last and loop.length > 1 %}</details>{% endif %}
+{% endfor %}
+{%- endmacro %}
+
+{% macro page_nav(sections) -%}
+{# links to this page's sections (external audit, 2026-11-17; ADR-063); `sections` is a list
+   of (anchor, label) pairs for the sections the page has #}
+{% if sections | length > 1 %}
+<nav class="page-nav" aria-label="{{ ui.on_this_page }}"><ul>
+{% for anchor, label in sections %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}
+</ul></nav>
+{% endif %}
+{%- endmacro %}

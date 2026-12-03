@@ -1,0 +1,7 @@
+{
+  "config_version": "1.0.0",
+  "languages": ["en"],
+  "gedcom": [{"lang": "en", "path": "tree.ged"}],
+  "status_overrides": {"I1": "deceased", "I2": "deceased"},
+  "site": {"title": {"en": "The Testov family"}}
+}

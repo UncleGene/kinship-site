@@ -1,0 +1,118 @@
+{% from "macros.html" import t, claim_list, event_text, award_icon, prose, in_question with context %}
+{% from "hourglass.html" import hourglass with context %}
+{# A person's tree as a reader sees it (ADR-032): the hourglass with marks beside a panel
+   that always holds the legend, so nothing moves when a person is chosen. The claims are
+   not listed on the page (ADR-034); a card opens that person's page, and the info link on a
+   marked card shows their findings and doubts in the panel (ADR-035). #}
+{% macro reader_findings(r) -%}
+{% if r.overview %}
+<h2 id="overview">{{ ui.established }}</h2>
+{% for n in r.overview %}
+<details class="finding" id="finding-{{ n.id }}">
+<summary>{{ t(n.title) }}</summary>
+{{ prose(n.text) }}
+{% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+</details>
+{% endfor %}
+{% endif %}
+{%- endmacro %}
+{% macro reader_tree(r) -%}
+<h2 id="diagram">{{ ui.family_tree }}</h2>
+{% if r.report %}<p class="small"><a href="{{ r.report }}">{{ ui.report_link }}</a></p>{% endif %}
+<div class="reader">
+<div class="hourglass" id="tree" tabindex="0" role="region" aria-labelledby="diagram">
+{{ hourglass(r.hourglass) }}
+</div>
+{# the page's own person always opens in the panel (ADR-058); a branch's parents open when
+   marked #}
+<aside class="panel" id="panel" aria-live="polite"{% if r.open %} data-open="{{ r.open | join(' ') }}"{% endif %}><div class="rest">
+{% if r.marked %}
+<p class="legend">{% for m in r.marked %}<span class="tag tag-{{ m.kind }}">{{ m.label }}</span> {{ m.count }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p class="small">{{ ui.start_here }}</p>
+{% else %}
+<p class="small">{{ ui.no_marks }}</p>
+{% endif %}
+</div></aside>
+</div>
+{% if r.details %}
+<div class="details-store" hidden>
+{% for d in r.details %}
+<section class="detail" id="p-{{ d.id }}">
+{% if d.box.label %}<p class="small">{{ d.box.label }}</p>{% endif %}
+<h3><a href="{{ d.box.page }}">{{ t(d.box.name) }}</a>{% if d.box.years %} <span class="years">{{ d.box.years }}</span>{% endif %}</h3>
+{% for label, e in ((ui.event_type.birth, d.born), (ui.event_type.death, d.died)) %}{% if e %}<p class="small">{{ label }}: {{ event_text(e) }}</p>{% endif %}{% endfor %}
+{% if d.awards %}<p class="small award-icons">{{ ui.awards }}: {% for a in d.awards %}<a href="{{ a.href }}" title="{{ a.name.text }}">{{ award_icon(a, 22) }}<span class="visually-hidden">{{ t(a.name) }}</span></a>{% endfor %}</p>{% endif %}
+{% if d.records %}<p class="small"><a href="{{ d.records_href }}">{{ ui.records }}: {{ d.records }}</a></p>{% endif %}
+{{ in_question(d) }}
+{% if d.own %}<h4>{{ ui.recent_facts }}</h4>{{ claim_list(d.own) }}{% endif %}
+{% if d.all %}<p class="small"><a href="{{ d.all_href }}">{{ ui.all_facts }}: {{ d.all }}</a></p>
+{% else %}{% if not d.disputed %}<p class="small">{{ ui.nothing_yet }}</p>{% endif %}
+<p class="small"><a href="{{ d.box.page }}">{{ ui.person_page }}</a></p>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% endif %}
+<script>
+(function () {
+  var panel = document.getElementById("panel");
+  var rest = panel.innerHTML;
+  var opener = null;
+  function current(nodes) {
+    Array.prototype.forEach.call(document.querySelectorAll("a.node[aria-current]"), function (x) {
+      x.removeAttribute("aria-current");
+    });
+    nodes.forEach(function (node) {
+      if (node) node.setAttribute("aria-current", "true");
+    });
+  }
+  function close() {
+    panel.innerHTML = rest;
+    current([]);
+    if (opener) opener.focus();
+    opener = null;
+  }
+  // links: the info links of the people shown; details: their stored details, in order
+  function show(links, details, moved) {
+    opener = moved ? links[0] : null;
+    current(links.map(function (link) {
+      return link.classList.contains("node") ? link : link.parentNode.querySelector("a.node");
+    }));
+    panel.innerHTML = "";
+    var shut = document.createElement("button");
+    shut.type = "button";
+    shut.className = "close";
+    shut.setAttribute("aria-label", "{{ ui.close }}");
+    shut.textContent = "\u00d7";
+    shut.addEventListener("click", close);
+    panel.appendChild(shut);
+    details.forEach(function (detail) {
+      panel.appendChild(detail.cloneNode(true)).removeAttribute("id");
+    });
+    if (!moved) return;  // opened with the page: focus and scroll stay where they are
+    shut.focus({ preventScroll: true });
+    var box = panel.getBoundingClientRect();  // below the tree on a narrow screen
+    if (box.top > window.innerHeight) panel.scrollIntoView({ block: "start" });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("a.peek"), function (link) {
+    var detail = document.getElementById("p-" + link.getAttribute("data-for"));
+    if (!detail) return;  // nothing to show: the link opens their page
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      show([link], [detail], true);
+    });
+  });
+  var links = [], details = [];
+  (panel.getAttribute("data-open") || "").split(" ").forEach(function (id) {
+    var detail = id && document.getElementById("p-" + id);
+    // the page's own person has no info link when unmarked: mark their card instead
+    var link = id && (document.querySelector('a.peek[data-for="' + id + '"]')
+      || document.querySelector('a.node[data-id="' + id + '"]'));
+    if (detail && link) { links.push(link); details.push(detail); }
+  });
+  if (details.length) show(links, details, false);
+  panel.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && panel.querySelector("button.close")) close();
+  });
+})();
+</script>
+{%- endmacro %}

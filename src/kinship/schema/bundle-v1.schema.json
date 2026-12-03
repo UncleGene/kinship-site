@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/UncleGene/kinship-site/schema/bundle-v1.schema.json",
+  "title": "kinship-site data bundle, schema major version 1",
+  "$comment": "Contract 1.10.0 adds, optional: persons' certainty (lead, candidate or unresolved) and certainty_note, the reason, for a person in no family whose identity or kinship the research has not established (ADR-070). Contract 1.9.0 adds, optional: award facts, an event of type award naming an entry of awards.json, with an optional note in the record's own words; awards.json, the award list with names and an optional image; media of kind emblem, an award's image, and a media credit, required on emblems (ADR-067). Contract 1.8.0 adds, optional: claims' arguments, the points for and against a hypothesis or unresolved claim (ADR-068); excerpts, crops of kind document cut from a document page (ADR-069). Contract 1.7.0 adds, optional: claims' links, online records a claim rests on that are not documents in the bundle, such as an index card or person summary on a public database (ADR-065). Contract 1.6.0 adds the document types photo and headstone, listed with the photos (ADR-064). Contract 1.5.0 adds, optional: claims' date, the date or range of the fact a claim states, not of its documents (ADR-060). Contract 1.4.0 adds, all optional: documents' type and principals; weekly summaries one per branch through roots (ADR-052). Contract 1.3.0: narratives' text carries light markup, paragraphs at blank lines and **bold** (ADR-051); no field changes. Contract 1.2.0 adds, all optional: manifest.roots and narratives' roots (ADR-046); events' alternative and status (ADR-047). Contract 1.1.0 adds, all optional: found_on and found_on_quality on persons, families, media, documents, claims and narratives; narratives' week_of and public_version_of; the research value confirmed on claims and documents (ADR-044). Contract 1.0.0: the 0.6.0 format declared stable (ADR-037); later 1.x versions only add optional fields, and a breaking change needs 2.0.0. Changes before 1.0.0: 0.6.0 narratives' readers (person IDs) replace audiences, which are removed; media's crop_of and research, documents' research, names' surname_base; site audiences retired (ADR-033); 0.5.0 optional research markers on persons, families and claims, claims' source_type and subject, narratives' kind and audiences (ADR-028); 0.4.0 visibility is public or family; manifest title and branches and persons' branches removed (presentation moved to the site configuration, ADR-012); optional narratives.json (ADR-013); 0.3.0 optional shares_name_with on non-public persons (ADR-010); 0.2.0 documents.json optional; evidence status strongly-corroborated. 0.1.0 initial.",
+  "description": "One definition per bundle file: manifest.json, persons.json, families.json, media.json, documents.json (optional), evidence.json (optional), narratives.json (optional), awards.json (optional); and site, the site configuration. Media content lives in files/<sha256>. See docs/requirements.md R-01, R-02, R-13.",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "maxLength": 64
+    },
+    "lang": {
+      "type": "string",
+      "pattern": "^[a-z]{2}$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "foundOn": {
+      "description": "The day the research first recorded this finding, YYYY-MM-DD; for a corrected claim, the day of the correction (ADR-044).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "foundOnQuality": {
+      "description": "exact (the default) or approximate: found_on is then the earliest date the records support, never later than the true day (ADR-044).",
+      "enum": ["exact", "approximate"]
+    },
+    "visibility": {
+      "description": "Exactly 'public' or 'family'. Anything else stops the build (fail closed). Every relative given access sees every family record: the family area has one access level, with no per-branch or per-reader areas (ADR-004, ADR-032).",
+      "type": "string",
+      "pattern": "^(public|family)$"
+    },
+    "text": {
+      "description": "Text per language, keyed by two-letter language code.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/lang"},
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "points": {
+      "description": "Plain-text points per language, keyed by two-letter language code, in the same order in every language (ADR-068).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/lang"},
+      "additionalProperties": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+    },
+    "partialDate": {
+      "description": "Gregorian (proleptic) date: YYYY, YYYY-MM or YYYY-MM-DD.",
+      "type": "string",
+      "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+    },
+    "date": {
+      "description": "A possibly partial or approximate date. 'text' is how the source states it; 'from'/'to' are Gregorian bounds; 'julian' keeps the as-written Julian values when calendar is julian.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "quality": {"enum": ["exact", "about", "estimated", "before", "after", "between"]},
+        "from": {"$ref": "#/$defs/partialDate"},
+        "to": {"$ref": "#/$defs/partialDate"},
+        "calendar": {"enum": ["gregorian", "julian"]},
+        "julian": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "from": {"$ref": "#/$defs/partialDate"},
+            "to": {"$ref": "#/$defs/partialDate"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {"anyOf": [{"required": ["from"]}, {"required": ["to"]}]},
+          "then": {"required": ["quality"]}
+        },
+        {
+          "if": {"required": ["quality"], "properties": {"quality": {"enum": ["exact", "about", "estimated", "after"]}}},
+          "then": {"required": ["from"]}
+        },
+        {
+          "if": {"required": ["quality"], "properties": {"quality": {"const": "before"}}},
+          "then": {"required": ["to"]}
+        },
+        {
+          "if": {"required": ["quality"], "properties": {"quality": {"const": "between"}}},
+          "then": {"required": ["from", "to"]}
+        },
+        {
+          "if": {"required": ["julian"]},
+          "then": {"required": ["calendar"], "properties": {"calendar": {"const": "julian"}}}
+        }
+      ]
+    },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {"$ref": "#/$defs/text"},
+        "modern": {"$ref": "#/$defs/text"}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"type": "string", "pattern": "^[a-z][a-z_]*$"},
+        "date": {"$ref": "#/$defs/date"},
+        "place": {"$ref": "#/$defs/place"},
+        "alternative": {"description": "Another version of the latest earlier event of the same type, the preferred one; never the first event of its type (ADR-047). Family area only.", "const": true},
+        "status": {"description": "Absent: established. hypothesis: weaker evidence (an estimate, one uncertain record, a family account). conflicting: the records disagree and no version is chosen; the conflicting versions of one event follow one another, most likely first (ADR-047).", "enum": ["hypothesis", "conflicting"]},
+        "award": {"description": "The award, an id in awards.json; required on a person's event of type award and only there (contract 1.9.0, ADR-067).", "$ref": "#/$defs/id"},
+        "note": {"description": "An award fact's own words where they add to the award's name, such as a decree or certificate number; only with award (contract 1.9.0, ADR-067).", "$ref": "#/$defs/text"}
+      }
+    },
+    "name": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "type"],
+      "anyOf": [{"required": ["given"]}, {"required": ["surname"]}],
+      "properties": {
+        "lang": {"$ref": "#/$defs/lang"},
+        "type": {"enum": ["birth", "married", "variant"]},
+        "given": {"type": "string", "minLength": 1},
+        "patronymic": {"type": "string", "minLength": 1},
+        "surname": {"type": "string", "minLength": 1},
+        "surname_base": {"description": "The family name this surname is a form of, such as the masculine form of a Russian feminine surname (ADR-033). The site groups and searches by it; the name as written is what pages show.", "type": "string", "minLength": 1}
+      },
+      "dependentRequired": {"surname_base": ["surname"]}
+    },
+    "idList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
+    },
+
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "generated_at", "languages"],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"
+        },
+        "generated_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "languages": {
+          "description": "Languages the bundle's text exists in, and of the site; the first is the primary language.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/lang"}
+        },
+        "counts": {
+          "description": "Optional record counts; when given, each must match (catches truncated exports).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "persons": {"type": "integer", "minimum": 0},
+            "families": {"type": "integer", "minimum": 0},
+            "media": {"type": "integer", "minimum": 0},
+            "documents": {"type": "integer", "minimum": 0},
+            "claims": {"type": "integer", "minimum": 0},
+            "narratives": {"type": "integer", "minimum": 0},
+            "awards": {"type": "integer", "minimum": 0}
+          }
+        },
+        "generator": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {"type": "string", "minLength": 1},
+            "version": {"type": "string"}
+          }
+        },
+        "roots": {"description": "The research roots, in display order: the site is organised by their branches (ADR-046). No two may be blood relatives; spouses are allowed.", "type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/id"}}
+      }
+    },
+    "persons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "names", "sex", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"], "certainty_note": ["certainty"]},
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "names": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/name"}},
+          "sex": {"enum": ["male", "female", "unknown"]},
+          "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+          "occupations": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+          "summary": {"$ref": "#/$defs/text"},
+          "shares_name_with": {"description": "On a non-public person only: public persons whose full name (given name + surname) this person shares; the leak scanner exempts exactly the shared names (ADR-010).", "allOf": [{"$ref": "#/$defs/idList"}, {"minItems": 1}]},
+          "research": {"description": "new: found by the research, not in the family's tree (ADR-028). Public pages show it on a public person (ADR-041).", "enum": ["new"]},
+          "certainty": {"description": "How far the research has established this person (contract 1.10.0, ADR-070): lead, a record that may concern the family, its link not shown; candidate, a proposed relative, the link not proven; unresolved, the kinship still open. Only on a person in no family. Shown wherever the person is (public pages included, on a public person).", "enum": ["lead", "candidate", "unresolved"]},
+          "certainty_note": {"description": "Why the person is uncertain, a short plain text per language; only with certainty (contract 1.10.0, ADR-070).", "$ref": "#/$defs/text"},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "partners", "children", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"]},
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "partners": {"$ref": "#/$defs/idList", "maxItems": 2},
+          "children": {"$ref": "#/$defs/idList"},
+          "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+          "research": {"description": "new: a marriage or parent-child link the family's tree lacks (ADR-028). Family area only.", "enum": ["new"]},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sha256", "kind", "mime", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"]},
+        "properties": {
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "kind": {"description": "emblem: an award's image, generic and of no person, named by an awards.json entry; it needs a credit and has no depicted persons or crop_of, and is PNG or JPEG (contract 1.9.0, ADR-067).", "enum": ["photo", "document", "emblem"]},
+          "mime": {"type": "string", "pattern": "^[a-z]+/[a-z0-9.+-]+$"},
+          "title": {"$ref": "#/$defs/text"},
+          "caption": {"$ref": "#/$defs/text"},
+          "date": {"$ref": "#/$defs/date"},
+          "crop_of": {"description": "This item is cut from that one (sha256 of another media item of the same kind, itself no crop); the site shows it with its original, not on its own (ADR-033). Of kind document, it is an excerpt of a document page (listed in a document's media), shown instead of the whole page with the page one click away, in media order (contract 1.8.0, ADR-069). A public crop needs a public original.", "$ref": "#/$defs/sha256"},
+          "research": {"description": "new: a photo or page the research found that the family did not have (ADR-033). Family area only.", "enum": ["new"]},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "credit": {
+            "description": "Where an image comes from and under what licence, shown with it; required on kind emblem (contract 1.9.0, ADR-067).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source_url", "license", "attribution"],
+            "properties": {
+              "source_url": {"type": "string", "pattern": "^https?://[^\\s]+$"},
+              "license": {"type": "string", "minLength": 1},
+              "attribution": {"type": "string", "minLength": 1}
+            }
+          },
+          "depicted": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["person_id", "visibility"],
+              "properties": {
+                "person_id": {"$ref": "#/$defs/id"},
+                "visibility": {"$ref": "#/$defs/visibility"}
+              }
+            }
+          },
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "media", "persons", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"]},
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "title": {"$ref": "#/$defs/text"},
+          "media": {
+            "description": "Pages of the document, in order, as sha256 of media.json entries.",
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/$defs/sha256"}
+          },
+          "archive_ref": {"type": "string", "minLength": 1},
+          "source_url": {"type": "string", "pattern": "^https?://"},
+          "transcription": {"$ref": "#/$defs/text"},
+          "persons": {"$ref": "#/$defs/idList"},
+          "type": {"description": "What kind of record this is, from a fixed list with labels in each site language (contract 1.4.0, ADR-052): birth, marriage, divorce, death and burial records (church or civil, register entries and certificates alike), census (revision lists, family lists, censuses), military_record (service, award, call-up papers), testimony (e.g. Yad Vashem Pages of Testimony), evacuation_list, registration (refugee, residence or other registration forms), identity_document (passports and identity papers), certificate (any other official certificate or reference), letter, memoir (written or recorded family accounts), other; since contract 1.6.0 (ADR-064) photo (a photograph kept as a source) and headstone (a photograph of a grave marker), which the site lists with the photos, headstones in a group of their own, while their pages and citations stay those of documents. With main persons the site titles the document \"type: main persons\"; without a type it shows `title`.", "enum": ["birth_record", "marriage_record", "divorce_record", "death_record", "burial_record", "census", "military_record", "testimony", "evacuation_list", "registration", "identity_document", "certificate", "letter", "memoir", "other", "photo", "headstone"]},
+          "principals": {"description": "The document's main persons, in title order: the person born, the couple married, the person who died (contract 1.4.0, ADR-052). Each is among the document's persons. The site titles the document by them and lists it first on their pages and under their branch.", "$ref": "#/$defs/idList"},
+          "date": {"$ref": "#/$defs/date"},
+          "place": {"$ref": "#/$defs/place"},
+          "research": {"description": "new: a document the research found that the family did not have (ADR-033); confirmed: it supports what the family's tree already says (ADR-044). Family area only.", "enum": ["new", "confirmed"]},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "evidence": {
+      "description": "Optional evidence layer: sourced claims.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "persons", "status", "documents", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"]},
+        "if": {"required": ["arguments"]},
+        "then": {"properties": {"status": {"enum": ["hypothesis", "unresolved"]}}},
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "text": {"$ref": "#/$defs/text"},
+          "persons": {"$ref": "#/$defs/idList"},
+          "status": {"enum": ["strongly-corroborated", "corroborated", "single-source", "hypothesis", "contradicted", "unresolved"]},
+          "confidence": {"enum": ["low", "medium", "high"]},
+          "documents": {"$ref": "#/$defs/idList"},
+          "independence_groups": {
+            "description": "Groups of document ids that count as one independent source.",
+            "type": "array",
+            "items": {"$ref": "#/$defs/idList", "minItems": 1}
+          },
+          "research": {"description": "new: adds a fact the family's tree lacks; corrected: corrects one it has (ADR-028); confirmed: supports what the tree already says (ADR-044). Public pages show it on a public claim (ADR-041); findings pages list new and corrected only.", "enum": ["new", "corrected", "confirmed"]},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "source_type": {"description": "family: from the family, not documented (ADR-028).", "enum": ["family"]},
+          "date": {"description": "When the fact the claim states happened or held: a day, a year, or a range (`between`), as the claim's own evidence dates it, not the date of a document that records it later (contract 1.5.0, ADR-060). The site orders a person's claims by it and shows its year or range beside each; claims without it come last.", "$ref": "#/$defs/date"},
+          "links": {"description": "Online records the claim rests on that are not documents in the bundle, such as an index card or a person summary on a public database, recorded by their fields and address rather than a scan (contract 1.7.0, ADR-065). Shown with the claim, in the part the claim is visible in; a claim citing only links is not held back by any document.", "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["url"], "properties": {"url": {"type": "string", "pattern": "^https?://[^\\s/]+"}, "title": {"$ref": "#/$defs/text"}}}},
+          "arguments": {"description": "The points for and against an open claim, only on hypothesis and unresolved claims; each side optional, at least one given (contract 1.8.0, ADR-068). Shown with the claim, in the part the claim is visible in.", "type": "object", "additionalProperties": false, "minProperties": 1, "properties": {"for": {"$ref": "#/$defs/points"}, "against": {"$ref": "#/$defs/points"}}},
+          "subject": {"description": "Whom the claim is about: one or more of its persons (ADR-028). Absent: its only person, or, if it names several, none of them alone (ADR-026).", "allOf": [{"$ref": "#/$defs/idList"}, {"minItems": 1}]},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "site": {
+      "description": "The site configuration (kinship build --site), not part of the bundle: presentation choices (ADR-012). Audiences are retired (ADR-032, ADR-033): still accepted, ignored with a note.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title"],
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "intro": {"description": "Optional introduction on the home pages, per language (ADR-021).", "$ref": "#/$defs/text"},
+        "audiences": {
+          "description": "Retired (ADR-032): ignored; remove it.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "roots"],
+            "properties": {
+              "id": {"description": "URL segment of /family/audience/<id>/.", "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 64},
+              "title": {"$ref": "#/$defs/text"},
+              "roots": {"description": "Person IDs of the bundle; membership is the roots, their ancestors and all descendants of both.", "allOf": [{"$ref": "#/$defs/idList"}, {"minItems": 1}]}
+            }
+          }
+        }
+      }
+    },
+    "narratives": {
+      "description": "Optional narrative text, such as a findings summary or a report section (ADR-013). Public only if its kind is finding (ADR-028), its visibility is public and every referenced person and document is public; with no references its visibility alone decides.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "text", "persons", "documents", "visibility"],
+        "dependentRequired": {"found_on_quality": ["found_on"]},
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "title": {"$ref": "#/$defs/text"},
+          "text": {"$ref": "#/$defs/text", "description": "Light markup (contract 1.3.0, ADR-051): a blank line starts a paragraph, a single line break is kept, and **text** is bold. Nothing else is markup: any other character, HTML included, shows as written. Titles are plain text."},
+          "persons": {"$ref": "#/$defs/idList"},
+          "documents": {"$ref": "#/$defs/idList"},
+          "kind": {"description": "Absent means finding. Only findings can be public (ADR-028).", "enum": ["finding", "question", "status", "checked-no-result"]},
+          "readers": {"description": "Person IDs this text was written for; absent: everyone. It shows on those persons' pages and reports only, addresses a text and grants no access; family area only (ADR-033).", "allOf": [{"$ref": "#/$defs/idList"}, {"minItems": 1}]},
+          "found_on": {"$ref": "#/$defs/foundOn"},
+          "found_on_quality": {"$ref": "#/$defs/foundOnQuality"},
+          "week_of": {"description": "A weekly summary: the Monday of the research week it covers, YYYY-MM-DD (ADR-044). Write one summary per root's branch per week, with that root in `roots`, so the site can show each week branch by branch; a summary without roots stands for the whole week (contract 1.4.0, ADR-052).", "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "roots": {"description": "The research roots this narrative belongs to, each listed in manifest.roots (ADR-046). Family area only.", "$ref": "#/$defs/idList"},
+          "public_version_of": {"description": "This public narrative is the public text of that family narrative: the family area shows only the original, public pages only this (ADR-044). The original must be family, this one public.", "$ref": "#/$defs/id"},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    },
+    "awards": {
+      "description": "Optional award list (contract 1.9.0, ADR-067): each award fact names one entry. An entry is public exactly when a public award event uses it, one on a public person that is no alternative; its image, a media item of kind emblem, likewise.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "visibility"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "name": {"$ref": "#/$defs/text"},
+          "image": {"description": "sha256 of a media item of kind emblem.", "$ref": "#/$defs/sha256"},
+          "visibility": {"$ref": "#/$defs/visibility"}
+        }
+      }
+    }
+  }
+}

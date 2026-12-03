@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kinship-site"
+version = "1.22.0"
+description = "Static family history site generator with built-in privacy enforcement"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["jsonschema>=4.18", "jinja2>=3.1", "pillow>=11", "pypdfium2>=4.30"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+kinship = "kinship.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+kinship = ["a11y.cjs", "schema/*.json", "locales/*.json", "templates/*.html", "static/*.js", "static/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kinship", "synthetic", "pages", "cloudflare_fixtures"]

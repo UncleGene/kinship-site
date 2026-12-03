@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, claim_list, prose with context %}
+{% from "hourglass.html" import hourglass with context %}
+{% block title %}{{ ui.report_title.format(page.title.text) }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<style>
+.report .pending { border: 1px dashed var(--line); padding: 0.6rem 0.8rem; color: var(--muted); }
+.report .legend-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; padding: 0; list-style: none; }
+.report .person-claims h4 { margin-bottom: 0.2rem; }
+.report .tools { margin: 0.5rem 0 1rem; }
+.report .evidence { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.6rem; margin: 0.4rem 0 1rem; }
+.report .evidence figure { margin: 0; }
+.report .evidence figure:has(blockquote) { grid-column: 1 / -1; }
+.report .evidence blockquote { margin: 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--rule); }
+.report .evidence img { width: 100%; height: auto; border: 1px solid var(--rule); }
+@media print {
+  @page { margin: 15mm; }
+  .skip, .masthead, .crumbs, .report .tools { display: none !important; }
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  .report h2 { break-before: page; }
+  .report h2.first { break-before: auto; }
+  .report section, .report li, .report figure { break-inside: avoid; }
+  .report .evidence { grid-template-columns: repeat(3, 1fr); }
+  .report .hourglass { overflow: visible; }
+  .report details > summary { list-style: none; }
+}
+</style>
+<article class="report">
+<h1>{{ ui.report_title.format(page.title.text) }}</h1>
+<p class="sub">{{ ui.report_prepared.format(page.date) }}</p>
+<p class="tools"><button type="button" onclick="window.print()">{{ ui.report_print }}</button> <a href="{{ page.reader_page }}">{{ t(page.title) }}</a></p>
+{% for n in page.letter %}
+<section class="letter"><h2 class="first">{{ t(n.title) }}</h2>{{ prose(n.text) }}</section>
+{% endfor %}
+<h2 class="first" id="legend">{{ ui.report_legend }}</h2>
+<ul class="legend-list">{% for item in page.legend %}<li>{{ item }}</li>{% endfor %}</ul>
+
+<h2 id="diagram">{{ ui.generation_diagram }}</h2>
+<div class="hourglass" id="tree">
+{{ hourglass(page.hourglass, "plain") }}
+</div>
+
+<h2 id="findings">{{ ui.report_findings }}</h2>
+{% if page.overview %}
+<h3>{{ ui.established }}</h3>
+{% for n in page.overview %}
+<section class="finding"><h4>{{ t(n.title) }}</h4>{{ prose(n.text) }}</section>
+{% endfor %}
+{% endif %}
+{% for l in page.lines %}
+<h3>{{ l.title }}</h3>
+{% for p in l.people %}
+<div class="person-claims">
+<h4>{% if p.box.label %}{{ p.box.label }}: {% endif %}{{ t(p.box.name) }}{% if p.box.years %} <span class="years">{{ p.box.years }}</span>{% endif %}</h4>
+{{ claim_list(p.claims, false) }}
+{% if p.photos %}<div class="evidence">{% for ph in p.photos %}<figure><img src="{{ ph.src }}" alt="{{ ph.name.text }}"><figcaption><span class="tag tag-new">{{ ui.new_mark }}</span> {{ t(ph.name) }}</figcaption></figure>{% endfor %}</div>{% endif %}
+</div>
+{% endfor %}
+{% endfor %}
+
+
+<h2 id="changes">{{ ui.report_changes }}</h2>
+{% if page.changes %}
+<ol>
+{% for c in page.changes %}<li><strong>{% if c.box.label %}{{ c.box.label }}: {% endif %}{{ t(c.box.name) }}</strong>{{ claim_list([c.claim], false) }}</li>
+{% endfor %}
+</ol>
+{% else %}
+<p>{{ ui.report_no_changes }}</p>
+{% endif %}
+
+{% for key, title in (("questions", ui.report_questions), ("status", ui.report_status)) %}
+<h2 id="{{ key }}">{{ title }}</h2>
+{% for n in page[key] %}
+<section class="written"><h3>{{ t(n.title) }}</h3>{{ prose(n.text) }}</section>
+{% else %}
+<p class="pending">{{ ui.report_pending }}</p>
+{% endfor %}
+{% endfor %}
+</article>
+<script>
+(function () {
+  var open = function () {
+    Array.prototype.forEach.call(document.querySelectorAll(".report details"), function (d) { d.open = true; });
+  };
+  open();
+  window.addEventListener("beforeprint", open);
+})();
+</script>
+{% endblock %}

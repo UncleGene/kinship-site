@@ -1,0 +1,3 @@
+[
+  {"id": "F1", "partners": ["P1"], "children": ["P2"], "visibility": "family"}
+]

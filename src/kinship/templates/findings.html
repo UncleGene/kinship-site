@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, finding_list, claim_list, marked, weeks with context %}
+{% block title %}{{ page.title.text }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ t(page.title) }}</h1>
+{# summaries no branch shown here holds, by week (ADR-054); everything else sits in its
+   branch, its weeks inside #}
+{% if page.weeks %}
+<h2 id="weeks">{{ ui.by_week }}</h2>
+{{ weeks(page.weeks, 3) }}
+{% endif %}
+{{ finding_list(page.entries, true, 2) }}
+{% if page.lines %}
+<h2 id="branches">{{ ui.by_branch }}</h2>
+{% for g in page.lines if g.narratives or g.also or g.weeks or g.entries %}
+<section class="line" id="{{ g.anchor }}">
+<h3>{% if g.title %}<a href="{{ g.href }}">{{ t(g.title) }}</a>{% elif g.people %}{% for m in g.people %}{{ member(m) }}{% if m.years %} <span class="years">{{ m.years }}</span>{% endif %}{% if not loop.last %} &amp; {% endif %}{% endfor %}{% else %}{{ ui.other_people }}{% endif %}</h3>
+{{ finding_list(g.narratives, true, 4) }}
+{% if g.also %}<p class="small">{{ ui.also_findings }}: {% for a in g.also %}<a href="{{ a.href }}">{{ t(a.title) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+{% if g.weeks %}{{ weeks(g.weeks, 4) }}{% endif %}
+{% if g.entries %}{{ marked(g.entries) }}{% endif %}
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

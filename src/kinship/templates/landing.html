@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, search_box, prose with context %}
+{% block title %}{{ page.title.text }}{% endblock %}
+{% block main %}
+<h1>{{ t(page.title) }}</h1>
+{% if page.intro %}
+<p class="lede">{{ t(page.intro) }}</p>
+{% endif %}
+{{ search_box(page.search_url, page.search_index, page.search_script) }}
+{% if page.branches %}
+<h2>{{ ui.branches }}</h2>
+<p class="small">{{ ui.branches_note }}</p>
+<ul class="branch-cards">
+{% for b in page.branches %}
+<li><h3><a href="{{ b.href }}">{{ t(b.title) }}</a></h3>
+{% if b.parents %}<p>{% for p in b.parents %}<span class="who">{{ member(p) }}{% if p.years %} <span class="years">{{ p.years }}</span>{% endif %}</span>{% if not loop.last %} &amp; {% endif %}{% endfor %}</p>{% endif %}
+<p class="small">{{ ui.people_count.format(b.count) }}{% if b.new %} · <span class="tag tag-new">{{ ui.new_mark }}</span> {{ b.new }}{% endif %}</p></li>
+{% endfor %}
+</ul>
+{% if page.others %}<p class="small"><a href="{{ page.others_url }}">{{ ui.other_relatives.format(page.others) }}</a></p>{% endif %}
+{% endif %}
+{% if page.founders %}
+<h2>{{ ui.where_it_begins }}</h2>
+<p class="small">{{ ui.where_it_begins_note }}</p>
+<ul class="founders">
+{% for f in page.founders %}
+<li>{% for p in f.people %}<span class="who">{{ member(p) }}{% if p.years %} <span class="years">{{ p.years }}</span>{% endif %}</span>{% endfor %}<span class="small">{{ ui.descendants_count.format(f.count) }}</span></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if page.surnames %}
+<h2>{{ ui.surnames }}</h2>
+<ul class="chips">
+{% for s in page.surnames %}
+<li><a href="{{ s.href }}">{{ s.surname }} <span class="years">{{ s.count }}</span></a></li>
+{% endfor %}
+</ul>
+<p><a href="{{ page.surnames_url }}">{{ ui.all_surnames.format(page.surnames_total) }}</a></p>
+{% endif %}
+{% if page.weeks %}
+{% set w = page.weeks[0] %}
+<h2>{{ ui.findings }}</h2>
+<section class="week" id="{{ w.anchor }}">
+<h3><a href="{{ w.href }}">{{ t(w.title) }}</a></h3>
+{% for n in w.summaries %}
+<article class="finding">
+<h4><a href="{{ n.href }}">{{ t(n.title) }}</a></h4>
+{% if n.branches %}<p class="small">{% for b in n.branches %}{{ t(b) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{{ prose(n.text) }}
+</article>
+{% endfor %}
+</section>
+{% if page.weeks | length > 1 %}<p class="small">{{ ui.earlier_weeks }}: {% for e in page.weeks[1:] %}<a href="{{ e.href }}">{{ t(e.title) }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<p><a href="{{ page.findings_url }}">{{ ui.all_findings }}</a></p>
+{% elif page.has_findings %}
+<h2>{{ ui.findings }}</h2>
+{% for n in page.findings %}
+<article class="finding-teaser">
+{% if n.branch %}<p class="small"><a href="{{ page.findings_url }}#{{ n.branch.anchor }}">{{ n.branch.label }}</a></p>{% endif %}
+<h3><a href="{{ page.findings_url }}#finding-{{ n.id }}">{{ t(n.title) }}</a></h3>
+<p>{{ t(n.excerpt) }}</p>
+</article>
+{% endfor %}
+<p><a href="{{ page.findings_url }}">{{ ui.all_findings }}</a></p>
+{% endif %}
+{% if page.photos_total or page.documents_total %}
+<h2>{{ ui.photos_and_documents }}</h2>
+{% if page.photos %}
+<ul class="cards">
+{% for p in page.photos %}<li><a href="{{ p.href }}"><img src="{{ p.thumb }}" alt="" loading="lazy"><span>{{ t(p.name) }}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+<p>{% if page.photos_total %}<a href="{{ page.photos_url }}">{{ ui.all_photos.format(page.photos_total) }}</a>{% endif %}{% if page.photos_total and page.documents_total %} · {% endif %}{% if page.documents_total %}<a href="{{ page.documents_url }}">{{ ui.all_documents.format(page.documents_total) }}</a>{% endif %}</p>
+{% endif %}
+{% endblock %}

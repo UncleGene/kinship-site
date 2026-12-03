@@ -1,0 +1,39 @@
+{% from "macros.html" import t with context %}
+{# pages: link cards to person pages; "plain": no links, for print (the report) #}
+{# A marked card on the page gets an info link beside it: the card opens the person's page,
+   the link shows their findings and doubts in the panel, or without the script their
+   claims on that page (ADR-035). #}
+{% macro card(b, pages=false) -%}
+{# a placeholder (ADR-048) has no page: a plain card, without its opaque ID #}
+{% set tag = "span" if pages == "plain" or not b.href else "a" %}
+{% set peek = tag == "a" and b.marks %}
+{% if peek %}<span class="node-wrap">{% endif %}<{{ tag }} class="node{% if not b.href %} private{% endif %}{% for m in b.marks %} is-{{ m.kind }}{% endfor %}{% if b.root %} self{% endif %}"{% if tag == "a" %} href="{{ b.page if pages else b.href }}"{% endif %}{% if b.href %} data-id="{{ b.id }}"{% endif %} data-marks="{% for m in b.marks %}{{ m.kind }} {% endfor %}">{% if b.label %}<span class="label">{{ b.label }}</span>{% endif %}<span class="who">{{ t(b.name) }}</span>{% if b.years %}<span class="years">{{ b.years }}</span>{% endif %}{% if b.marks %}<span class="tags">{% for m in b.marks %}<span class="tag tag-{{ m.kind }}">{{ m.label }}</span>{% endfor %}</span>{% endif %}</{{ tag }}>{% if peek %}<a class="peek" href="{{ b.page }}#{{ b.peek }}" data-for="{{ b.id }}" aria-label="{{ ui.peek }}: {{ b.name.text }}" title="{{ ui.peek }}"></a></span>{% endif %}
+{%- endmacro %}
+{% macro slot(b, pages=false) -%}
+{% if b %}{{ card(b, pages) }}{% else %}<span class="node empty" aria-hidden="true"></span>{% endif %}
+{%- endmacro %}
+{% macro items(list, pages=false) -%}
+{% for i in list %}{% if i.get("card") %}{{ card(i["card"], pages) }}{% else %}<details class="side sub"><summary>{% if i.head %}{% if i.head.label %}{{ i.head.label }}, {% endif %}{{ t(i.head.name) }}{% endif %}: {{ i.people | length }}{% if i.doubt %} · <span class="doubt">{{ i.doubt }} {{ ui.in_question_count }}</span>{% endif %}</summary><div class="side-people">{% if i["items"] %}{{ items(i["items"], pages) }}{% else %}{% for b in i.people %}{{ card(b, pages) }}{% endfor %}{% endif %}</div></details>{% endif %}{% endfor %}
+{%- endmacro %}
+{% macro fold(s, pages=false) -%}
+{% if s %}<details class="side"><summary>{{ s.title }}: {{ s.people | length }}{% if s.doubt %} · <span class="doubt">{{ s.doubt }} {{ ui.in_question_count }}</span>{% endif %}</summary><div class="side-people">{% if s.get("items") %}{{ items(s["items"], pages) }}{% else %}{% for b in s.people %}{{ card(b, pages) }}{% endfor %}{% endif %}</div></details>{% endif %}
+{%- endmacro %}
+{% macro hourglass(h, pages=false) -%}
+{% for row in h.up %}
+<section class="hg-row">
+<h3>{{ row.label }}</h3>
+<div class="hg-slots" style="grid-template-columns: repeat({{ row.couples | length }}, minmax(min-content, 1fr))">
+{% for c in row.couples %}
+<div class="hg-couple"><div class="pair">{{ slot(c.people[0], pages) }}{{ slot(c.people[1], pages) }}</div>{{ fold(c.sides[0], pages) }}{{ fold(c.sides[1], pages) }}</div>
+{% endfor %}
+</div>
+</section>
+{% endfor %}
+<section class="hg-me">
+<div class="pair">{% for b in h.siblings %}{{ card(b, pages) }}{% endfor %}{% if h.me %}{{ card(h.me, pages) }}{% endif %}{% for b in h.spouses %}{{ card(b, pages) }}{% endfor %}</div>
+{{ fold(h.nephews, pages) }}
+</section>
+{% if h.children %}
+<section class="hg-row"><h3>{{ ui.children }}</h3><div class="pair">{% for b in h.children %}{{ card(b, pages) }}{% endfor %}</div></section>
+{% endif %}
+{%- endmacro %}

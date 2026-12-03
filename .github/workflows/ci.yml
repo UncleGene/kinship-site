@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# No secrets are used here; this workflow never deploys (R-21).
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Tests run the search script (R-16) and axe-core (R-19) under Node; CI must not skip them.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: pip install -e '.[dev]' && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Test
+        run: pytest
+      # Outside the checkout: the build refuses output inside the repository (R-09).
+      - name: Validate the synthetic bundle via the CLI
+        run: |
+          python -c "import sys, pathlib; sys.path.insert(0, 'tests'); from synthetic import write_bundle; write_bundle(pathlib.Path(sys.argv[1]))" "$RUNNER_TEMP/ci"
+          kinship validate --bundle "$RUNNER_TEMP/ci/bundle" --site "$RUNNER_TEMP/ci/site.json"
+      - name: Build the synthetic site via the CLI
+        run: kinship build --bundle "$RUNNER_TEMP/ci/bundle" --site "$RUNNER_TEMP/ci/site.json" --out "$RUNNER_TEMP/ci/out"
+      # The README's example as written, outside the checkout: a GEDCOM file alone (R-22, M4, M5).
+      - name: Import, build and gate the README example via the CLI
+        run: |
+          cp -r examples/minimal "$RUNNER_TEMP/ged"
+          cd "$RUNNER_TEMP/ged"
+          kinship import gedcom --config config.json --out bundle --site-out site.json
+          kinship validate --bundle bundle --site site.json
+          kinship build --bundle bundle --site site.json --out dist
+          kinship gate dist --bundle bundle --site site.json --strict
+          test -f dist/site/person/I1/index.html             # passed as deceased: public
+          test ! -e dist/site/person/I3                      # no status: living, not public
+          test -f dist/site/family/person/I3/index.html      # but in the family area
+      # A release as an outsider installs it: the wheel in a fresh environment, Node packages in
+      # the working directory, no checkout on the path; no check may be skipped (R-21, M5).
+      - name: Gate a synthetic build from an installed wheel outside the checkout
+        run: |
+          python -m pip wheel . --no-deps -w "$RUNNER_TEMP/wheel"
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r requirements.lock
+          "$RUNNER_TEMP/venv/bin/pip" install --no-deps "$RUNNER_TEMP"/wheel/*.whl
+          mkdir "$RUNNER_TEMP/installed" && cp package.json package-lock.json "$RUNNER_TEMP/installed/"
+          cd "$RUNNER_TEMP/installed"
+          npm ci --ignore-scripts --no-audit --no-fund
+          "$RUNNER_TEMP/venv/bin/kinship" build --bundle "$RUNNER_TEMP/ci/bundle" --site "$RUNNER_TEMP/ci/site.json" --out dist
+          "$RUNNER_TEMP/venv/bin/kinship" gate dist --bundle "$RUNNER_TEMP/ci/bundle" --site "$RUNNER_TEMP/ci/site.json" --strict
+          cp -r "$GITHUB_WORKSPACE/examples/bundle" producer   # docs/bundles.md's example; stay beside node_modules
+          "$RUNNER_TEMP/venv/bin/kinship" validate --bundle producer/bundle --site producer/site.json
+          "$RUNNER_TEMP/venv/bin/kinship" build --bundle producer/bundle --site producer/site.json --out producer/dist
+          "$RUNNER_TEMP/venv/bin/kinship" gate producer/dist --bundle producer/bundle --site producer/site.json --strict

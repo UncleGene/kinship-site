@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, cards with context %}
+{% block title %}{{ page.title.text }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ t(page.title) }}</h1>
+{% if page.get("views") %}<p class="small views">{% for v in page.views %}{% if v.current %}<span aria-current="page">{{ v.label }}</span>{% else %}<a href="{{ v.href }}">{{ v.label }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% if page.get("entries") %}{{ cards(page.entries) }}{% endif %}
+{% for g in page.get("groups", []) %}
+<h2 id="{{ g.anchor }}">{{ t(g.heading) }}</h2>
+{{ cards(g.entries) }}
+{% endfor %}
+{% endblock %}

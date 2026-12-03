@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, claim_list, cards, event_text, award_fact, in_question, page_nav, prose with context %}
+{% from "reader.html" import reader_tree with context %}
+{% block title %}{{ person.title.text }} · {{ site_title.text }}{% endblock %}
+{% macro fact_rows(facts) -%}
+{% for e in facts %}
+<dt>{{ e.label }}{% if e.get("with") %} ({% for m in e.with %}{{ member(m) }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}</dt><dd>{% if e.get("award") %}{{ award_fact(e) }}{% else %}{{ event_text(e) }}{% endif %}</dd>
+{% endfor %}
+{%- endmacro %}
+{# A family person page (ADR-035): the top is the same height for everyone, so moving from
+   person to person keeps the tree in place; the family is on the tree itself. #}
+{% macro reader_head(person, h) -%}
+<div class="head">
+<dl class="facts fixed" id="facts">
+{% for label, e in ((ui.event_type.birth, h.born), (ui.event_type.death, h.died)) %}
+{% if e %}{% set text = event_text(e) %}<dt>{{ label }}</dt><dd title="{{ text }}">{{ text }}</dd>{% else %}<dt>{{ label }}</dt><dd>—</dd>{% endif %}
+{% endfor %}
+</dl>
+{# rows, not items: names differ in number between the languages #}
+{% set count = h.other | length + (1 if person.other_names else 0) + (1 if person.occupations else 0) %}
+{% if count %}
+<details class="more-facts"><summary>{{ ui.more_facts }}: {{ count }}</summary>
+<dl class="facts">
+{% if person.occupations %}<dt>{{ ui.event_type.occupation }}</dt><dd>{% for o in person.occupations %}{{ t(o) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+{{ fact_rows(h.other) }}
+{% if person.other_names %}<dt>{{ ui.also_known_as }}</dt><dd>{% for n in person.other_names %}{{ t(n.name) }}{% if n.type %} ({{ n.type }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</dd>{% endif %}
+</dl>
+</details>
+{% endif %}
+</div>
+{%- endmacro %}
+{% block pinned %}
+<h1>{{ t(person.title) }}</h1>
+{% set sections = [("diagram", ui.family_tree)] %}
+{% if person.claims or person.undated or person.shared or person.doubts or person.disputed or person.reader.overview %}{% set sections = sections + [("overview", ui.established)] %}{% endif %}
+{% if person.documents %}{% set sections = sections + [("documents", ui.documents ~ " (" ~ person.documents | length ~ ")")] %}{% endif %}
+{% if person.photos or person.headstones %}{% set sections = sections + [("photos", ui.photos ~ " (" ~ (person.photos | length + person.headstones | length) ~ ")")] %}{% endif %}
+{{ page_nav(sections) }}
+{% endblock %}
+{% block main %}
+{% if person.certainty %}<div class="uncertain-notice" role="note"><p><span class="tag tag-uncertain">{{ person.certainty.label }}</span> {{ person.certainty.notice }}</p>{% if person.certainty.note %}<p>{{ t(person.certainty.note) }}</p>{% endif %}</div>{% endif %}
+{{ reader_head(person, person.reader.head) }}
+{{ reader_tree(person.reader) }}
+{% if person.summary %}<p class="lede">{{ t(person.summary) }}</p>{% endif %}
+{% if person.claims or person.undated or person.shared or person.doubts or person.disputed or person.reader.overview %}
+<h2 id="overview">{{ ui.established }}</h2>
+{{ in_question(person, 3) }}
+{{ claim_list(person.claims) if person.claims }}
+{% if person.undated %}{% if person.claims %}<h3 id="undated">{{ ui.date_unknown }}</h3>{% endif %}{{ claim_list(person.undated) }}{% endif %}
+{% if person.shared %}<details class="shared"><summary>{{ ui.with_relatives }}: {{ person.shared | length }}</summary>{{ claim_list(person.shared) }}</details>{% endif %}
+{% if person.reader.overview %}{% for n in person.reader.overview %}<details class="finding" id="finding-{{ n.id }}"><summary>{{ t(n.title) }}</summary>{{ prose(n.text) }}{% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}</details>{% endfor %}{% endif %}
+{% endif %}
+{% if person.documents %}
+<h2 id="documents">{{ ui.documents }}</h2>
+{{ cards(person.documents, rows=true) }}
+{% endif %}
+{% if person.photos or person.headstones %}
+<h2 id="photos">{{ ui.photos }}</h2>
+{{ cards(person.photos, rows=true) if person.photos }}
+{% if person.headstones %}<h3 id="headstones">{{ ui.headstones }}</h3>
+{{ cards(person.headstones, rows=true) }}{% endif %}
+{% endif %}
+{% endblock %}

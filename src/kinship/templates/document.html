@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import t, member, media_file, claim_list, finding_list with context %}
+{% block title %}{{ doc.title.text }} · {{ site_title.text }}{% endblock %}
+{% block main %}
+<h1>{{ t(doc.title) }}</h1>
+{% if doc.date or doc.place or doc.archive_ref %}
+<p class="sub">{% if doc.date %}{{ doc.date }}{% endif %}{% if doc.date and (doc.place or doc.archive_ref) %} · {% endif %}{% if doc.place %}{{ t(doc.place[0]) }}{% if doc.place[1] %} ({{ ui.now }} {{ t(doc.place[1]) }}){% endif %}{% endif %}{% if doc.place and doc.archive_ref %} · {% endif %}{% if doc.archive_ref %}<span class="ref">{{ doc.archive_ref }}</span>{% endif %}</p>
+{% endif %}
+{% if doc.source_url %}
+<p class="small">{{ ui.source }}: <a href="{{ doc.source_url }}" rel="noopener">{{ doc.source_url }}</a></p>
+{% endif %}
+<div class="scan{% if doc.transcription %} with-reading{% endif %}">
+<div class="pages">
+{% for f in doc.pages %}
+{% if f.excerpts %}
+{% for e in f.excerpts %}{{ media_file(e) }}{% endfor %}
+<p class="small"><a href="{{ f.href }}">{{ ui.full_page }}: {{ f.alt }}</a></p>
+{% else %}
+{{ media_file(f) }}
+{% endif %}
+{% endfor %}
+</div>
+{% if doc.transcription %}
+<section class="reading">
+<h2>{{ ui.transcription }}</h2>
+<p class="transcription">{{ t(doc.transcription) }}</p>
+</section>
+{% endif %}
+</div>
+{% if doc.persons %}
+<h2>{{ ui.mentioned }}</h2>
+<ul class="chips">
+{% for m in doc.persons %}
+<li>{{ member(m) }}</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if doc.findings %}
+<h2>{{ ui.findings }}</h2>
+{{ finding_list(doc.findings, true) }}
+{% endif %}
+{% if doc.claims %}
+<h2>{{ ui.doc_claims }}</h2>
+{{ claim_list(doc.claims) }}
+{% endif %}
+{% endblock %}
