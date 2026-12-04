@@ -4,6 +4,8 @@ Turn a GEDCOM file exported from your family tree software into a family history
 
 ## Try it with a sample tree
 
+[Open the live sample tree](https://unclegene.github.io/kinship-site/). The demo uses invented people.
+
 You’ll need Python 3.12 or newer. Open a terminal in the kinship-site checkout (your local copy of this repository) and install the command-line tool.
 
 ```sh

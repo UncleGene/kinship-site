@@ -1,0 +1,66 @@
+name: Sample site
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Read Pages settings
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Install
+        run: |
+          python -m pip install --require-hashes -r requirements.lock
+          python -m pip install --no-deps -e .
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build and check the fictional sample
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          cp -r examples/minimal "$RUNNER_TEMP/kinship-demo"
+          cd "$RUNNER_TEMP/kinship-demo"
+          kinship import gedcom --config config.json --out bundle --site-out site.json
+          kinship validate --bundle bundle --site site.json
+          kinship build --bundle bundle --site site.json --out dist
+          kinship gate dist --bundle bundle --site site.json --strict
+          python "$GITHUB_WORKSPACE/.github/scripts/stage_pages_demo.py" \
+            dist/site "$RUNNER_TEMP/pages" "$PAGES_BASE_PATH"
+      - name: Upload public sample pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the sample
+        id: deployment
+        uses: actions/deploy-pages@v4
