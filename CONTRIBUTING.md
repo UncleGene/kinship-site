@@ -46,6 +46,6 @@ commit with the package version prefixed by `v`.
 ## Publish the sample site
 
 Set the repository's GitHub Pages source to **GitHub Actions**, then run the **Sample site**
-workflow on `main`. It builds the checked-in GEDCOM example, runs the strict checks, and
-uploads only the public sample pages. The workflow applies the Pages URL prefix to navigation,
+workflow on `main`. It generates the bilingual [demo bundle](examples/demo/), runs the strict
+checks, and uploads only the public sample pages. The workflow applies the Pages URL prefix to navigation,
 assets, and search links. Use the [Cloudflare guide](docs/deploying.md) for a real family site.

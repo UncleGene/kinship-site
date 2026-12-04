@@ -38,9 +38,8 @@ jobs:
         env:
           PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
-          cp -r examples/minimal "$RUNNER_TEMP/kinship-demo"
+          python examples/demo/make_bundle.py "$RUNNER_TEMP/kinship-demo"
           cd "$RUNNER_TEMP/kinship-demo"
-          kinship import gedcom --config config.json --out bundle --site-out site.json
           kinship validate --bundle bundle --site site.json
           kinship build --bundle bundle --site site.json --out dist
           kinship gate dist --bundle bundle --site site.json --strict

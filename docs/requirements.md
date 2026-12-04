@@ -26,7 +26,7 @@ also serves living relatives and private material through a protected deployment
 | R-18 | Build and preview locally without a hosting account. Preview listens on loopback by default. |
 | R-19 | Support small screens, keyboard navigation, and light and dark themes. Include automated accessibility checks. |
 | R-20 | Provide a dry run. Before publishing to Cloudflare Workers, verify Access covers both `/family` and `/family/*` and close alternate routes to the family files. Attach the site’s hostname only after upload and a second protection check. Disconnect the hostname if the live check finds a family URL reachable without signing in. Report an unreachable site as unverified. |
-| R-21 | Test supported Python versions in CI using invented data. Keep real-site deployment credentials out of workflows. Publish only the public portion of the checked-in GEDCOM sample on GitHub Pages. Verify the packaged application can build and run strict release checks outside a checkout. |
+| R-21 | Test supported Python versions in CI using invented data. Keep real-site deployment credentials out of workflows. Publish only the public portion of the generated fictional demo bundle on GitHub Pages. Verify the packaged application can build and run strict release checks outside a checkout. |
 | R-22 | Import supported GEDCOM records and optional additional research material from a versioned settings file. Unclassified people stay family-only unless an explicit date rule applies. |
 | R-23 | Import configured award facts and credits, show award facts on eligible person pages, and give each published award a page. |
 

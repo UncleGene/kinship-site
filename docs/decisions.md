@@ -39,6 +39,6 @@ CI runs on synthetic bundles and uses no deployment credentials. It verifies tha
 wheel works outside a checkout and includes every asset required for the release checks. Publishing
 a real family site happens separately under the site's operator.
 
-GitHub Pages hosts only the public portion of the invented GEDCOM sample. Its workflow
+GitHub Pages hosts only the public portion of the invented demonstration bundle. Its workflow
 discards the family output and applies the project's Pages URL prefix without changing the
 generator's host-independent output.
