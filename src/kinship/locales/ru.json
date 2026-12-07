@@ -144,7 +144,7 @@
   "nothing_found": "Ничего не найдено",
   "search_needs_js": "Для поиска нужен JavaScript; указатель фамилий работает и без него.",
   "names": "Имена",
-  "name_type": {"birth": "при рождении", "married": "в браке", "variant": "вариант"},
+  "name_type": {"birth": "при рождении", "married": "в браке", "variant": "вариант", "nickname": "прозвище"},
   "events": "События",
   "event_type": {
     "award": "Награда",

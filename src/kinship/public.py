@@ -320,7 +320,7 @@ def _ordered(
     return tuple(publics) + tuple(sorted(hidden, key=lambda p: p.id))
 
 
-NAME_PREFERENCE = {"birth": 0, "married": 1, "variant": 2}
+NAME_PREFERENCE = {"birth": 0, "married": 1, "variant": 2, "nickname": 3}
 
 
 def _shared_surnames(

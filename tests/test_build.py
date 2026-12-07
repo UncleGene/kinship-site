@@ -112,6 +112,18 @@ def test_person_page_shows_name_variants_in_its_own_language_only(tmp_path):
     assert "Anna Vereskova" in page(site, "/en/person/I2/")
 
 
+def test_person_page_labels_a_nickname_as_one(tmp_path):
+    def mutate(data, files):
+        data["persons.json"][2]["names"] += [
+            {"lang": "ru", "type": "nickname", "given": "Ваня"},
+            {"lang": "en", "type": "nickname", "given": "Vanya"},
+        ]
+
+    site = built(tmp_path, mutate)
+    assert "Ваня (прозвище)" in page(site, "/person/I3/")
+    assert "Vanya (nickname)" in page(site, "/en/person/I3/")
+
+
 def test_text_missing_in_the_page_language_falls_back_with_a_lang_attribute(tmp_path):
     def mutate(data, files):
         data["persons.json"][2]["summary"] = {"ru": "Учитель сельской школы."}

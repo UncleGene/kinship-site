@@ -89,7 +89,7 @@ def load_config(path: Path | str) -> dict[str, Any]:
 
 # --- the import ----------------------------------------------------------------------
 
-NAME_TYPES = ("birth", "married", "variant")
+NAME_TYPES = ("birth", "married", "variant", "nickname")
 # a patronymic-like last word of a given name, old style too (Хаимов): replaced only by a
 # documented patronymic
 TREE_PATRONYMIC = re.compile(r"(вич|вна|ична|ов|ев|ова|ева)$")
@@ -309,7 +309,7 @@ def _names(node: Node, lang: str) -> list[dict[str, Any]]:
                 out.append({"lang": lang, "type": "married", "surname": married["val"].strip()})
         for nick in gedcom.kids(n, "NICK"):
             if nick["val"].strip():
-                out.append({"lang": lang, "type": "variant", "given": nick["val"].strip()})
+                out.append({"lang": lang, "type": "nickname", "given": nick["val"].strip()})
     return out
 
 

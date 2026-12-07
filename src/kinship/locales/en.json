@@ -144,7 +144,7 @@
   "nothing_found": "Nothing found",
   "search_needs_js": "Search needs JavaScript; the surname index works without it.",
   "names": "Names",
-  "name_type": {"birth": "birth", "married": "married", "variant": "variant"},
+  "name_type": {"birth": "birth", "married": "married", "variant": "variant", "nickname": "nickname"},
   "events": "Events",
   "event_type": {
     "award": "Award",

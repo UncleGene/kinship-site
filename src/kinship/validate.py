@@ -23,13 +23,13 @@ from kinship.fmt import CatalogueError, catalogue
 from kinship.names import full_names
 
 ACCEPTED_MAJORS = (1,)
-CONTRACT_VERSION = "1.10.0"  # what this release writes (`kinship import gedcom`, ADR-066)
+CONTRACT_VERSION = "1.11.0"  # what this release writes (`kinship import gedcom`, ADR-066)
 # Contract 1.0.0 is the 0.6.0 format declared stable (ADR-037); 1.x only adds optional fields
 # (1.1.0: ADR-044; 1.2.0: ADR-046, ADR-047; 1.3.0: narrative markup, ADR-051;
 # 1.4.0: document type and principals, ADR-052; 1.5.0: claim date, ADR-060;
 # 1.6.0: photo and headstone document types, ADR-064; 1.7.0: claim links, ADR-065;
 # 1.8.0: claim arguments, ADR-068; 1.9.0: award facts with credited images, ADR-067;
-# 1.10.0: uncertain persons, ADR-070).
+# 1.10.0: uncertain persons, ADR-070; 1.11.0: nickname name type).
 
 REQUIRED_FILES = ("persons.json", "families.json", "media.json")
 OPTIONAL_FILES = ("documents.json", "evidence.json", "narratives.json", "awards.json")

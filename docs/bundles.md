@@ -39,7 +39,7 @@ Put `site.json` beside the bundle folder. Set a `title` for each site language a
 
 ## Set the bundle version
 
-Use `"schema_version": "1.10.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
+Use `"schema_version": "1.11.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
 
 ## Check, build, and preview
 

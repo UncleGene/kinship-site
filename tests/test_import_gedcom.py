@@ -132,7 +132,7 @@ def test_events_names_and_places_join_across_languages(tmp_path):
     assert p["I1"]["occupations"] == [{"en": "miller", "ru": "мельник"}]
     names = {(n["lang"], n["type"], n.get("given"), n.get("surname")) for n in p["I5"]["names"]}
     assert ("ru", "birth", "Борис", "Тестов") in names
-    assert ("en", "variant", "Borya", None) in names
+    assert ("en", "nickname", "Borya", None) in names
     assert ("en", "married", None, "Testova") in {
         (n["lang"], n["type"], n.get("given"), n.get("surname")) for n in p["I2"]["names"]
     }
