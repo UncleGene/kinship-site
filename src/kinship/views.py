@@ -681,7 +681,7 @@ class Lang:
         teasers = [
             {
                 **narrative_view(self, n),
-                "excerpt": _excerpt(Localized(plain(text.text), text.lang)),
+                "excerpt": _excerpt(_plain(text)),
                 "branch": placed.get(n["id"]),
             }
             for n in sorted(self.area.narratives, key=lambda n: n["id"])
@@ -817,15 +817,27 @@ class Lang:
 
     def event(self, event: dict[str, Any]) -> dict[str, Any]:
         place = event.get("place")
-        status = event.get("status")
         return {
             "type": event["type"],
             "label": self.ui["event_type"][event["type"]],  # validated (R-12)
             "date": format_date(event["date"], self.lang) if "date" in event else None,
             "place": format_place(place, self.lang, self.order) if place else None,
-            "mark": self.ui["event_status"][status] if status else None,
+            "mark": self.event_mark(event),
             **({"award": self.award(event)} if "award" in event else {}),
         }
+
+    def event_mark(self, event: dict[str, Any]) -> str | None:
+        """An event's status mark; a hypothesis with a kind says why instead, and an estimate
+        whose date already carries a quality (about, before ...) needs no mark (contract
+        1.12.0)."""
+        status, kind = event.get("status"), event.get("kind")
+        if not status:
+            return None
+        if status != "hypothesis" or not kind:
+            return self.ui["event_status"][status]
+        if kind == "estimate" and event.get("date", {}).get("quality", "exact") != "exact":
+            return None
+        return self.ui["event_kind"][kind]
 
     def award(self, event: dict[str, Any]) -> dict[str, Any]:
         """An award fact's award (ADR-067, R-23): its name, its emblem's small image, its page,
@@ -878,17 +890,27 @@ def chart_box(view: Lang, member: Member) -> dict[str, Any]:
 def claim_view(view: Lang, claim: dict[str, Any]) -> dict[str, Any]:
     """A claim with its status, confidence and the documents of this part it cites."""
     confidence = claim.get("confidence")
+    kind = claim.get("kind")
     return {
+        "id": claim["id"],
+        # an open claim that is no open question says why (contract 1.12.0)
+        "kind": view.ui["claim_kind"][kind] if kind else None,
+        "accepted": view.ui["claim_accepted"] if claim.get("accepted") else None,
+        "depends": depends_on(view, claim),
         "research": research_label(view, claim),
         "found": is_finding(claim),
         # the year or range of the fact it states (contract 1.5.0, ADR-060)
         "when": format_year(claim["date"], view.lang) if "date" in claim else None,
-        "from_family": view.ui["from_family"] if claim.get("source_type") == "family" else None,
+        # a family account says so by its kind (contract 1.12.0)
+        "from_family": view.ui["from_family"]
+        if claim.get("source_type") == "family" and kind != "account"
+        else None,
         "status": view.ui["claim_status"][claim["status"]],
         "confidence": view.ui["confidence"][confidence] if confidence else None,
+        # light markup, as in narratives (contract 1.12.0)
         "text": view.text(claim["text"]),
         # a long text shows its start on screen, the rest on request (ADR-034); print is full
-        "short": _shortened(view.text(claim["text"])),
+        "short": _shortened(_plain(view.text(claim["text"]))),
         "documents": [
             view.document_link(view.area.documents[d])
             for d in claim["documents"]
@@ -912,6 +934,32 @@ def claim_view(view: Lang, claim: dict[str, Any]) -> dict[str, Any]:
             for link in claim.get("links", [])
         ],
     }
+
+
+def depends_on(view: Lang, claim: dict[str, Any]) -> list[dict[str, Any]]:
+    """The claims a derived claim rests on that this part shows (contract 1.12.0), each as
+    the start of its text linked to where it is listed: the page of its subject, else of its
+    first person. A claim this part does not hold is left out (the public filter has already
+    dropped it there; fail closed)."""
+    held = {c["id"]: c for c in view.area.claims}
+    out = []
+    for cid in claim.get("depends_on", []):
+        target = held.get(cid)
+        if target is None:
+            continue
+        on = (subjects(target) or target["persons"])[:1]
+        out.append(
+            {
+                "text": _excerpt(_plain(view.text(target["text"])), DEPENDS_EXCERPT),
+                "href": view.url(f"/person/{on[0]}/") + f"#claim-{cid}" if on else None,
+            }
+        )
+    return out
+
+
+def _plain(text: Localized) -> Localized:
+    """A text without its light markup, for excerpts."""
+    return Localized(plain(text.text), text.lang)
 
 
 def research_label(view: Lang, claim: dict[str, Any]) -> str | None:
@@ -939,6 +987,7 @@ def monday(day: str) -> datetime.date:
 
 RECENT_WEEKS = 4  # weeks an `updated` mark shows, counted back from the newest find (ADR-055)
 CLAIM_SHORT = 280  # characters of a claim shown before "more" (ADR-034)
+DEPENDS_EXCERPT = 90  # characters of a claim a derived claim names (contract 1.12.0)
 
 
 def _shortened(text: Localized) -> Localized | None:
@@ -980,6 +1029,12 @@ def is_finding(record: dict[str, Any]) -> bool:
 QUESTIONED = ("contradicted", "unresolved", "hypothesis")  # a doubt on the reader's tree
 
 
+def is_question(claim: dict[str, Any]) -> bool:
+    """Whether a claim puts its subject "in question" (ADR-059): an open status, unless the
+    claim says it is no open question, by a kind or as accepted (contract 1.12.0)."""
+    return claim["status"] in QUESTIONED and not claim.get("kind") and not claim.get("accepted")
+
+
 def disputed_events(view: Lang, pid: str) -> list[dict[str, Any]]:
     """The person's events, and those of their marriages, whose records disagree, with
     every version (ADR-047); each marks the person "in question" (ADR-059)."""
@@ -1002,7 +1057,7 @@ def by_fact_date(claims: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 def doubts_of(view: Lang, claims: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Those of a person's own claims that mark them "in question" (ADR-059), in the order
     of the facts they state (ADR-060)."""
-    return [claim_view(view, c) for c in by_fact_date(claims) if c["status"] in QUESTIONED]
+    return [claim_view(view, c) for c in by_fact_date(claims) if is_question(c)]
 
 
 def subjects(claim: dict[str, Any]) -> list[str]:
@@ -1033,7 +1088,9 @@ def person_view(view: Lang, pid: str) -> dict[str, Any]:
     # a biography: in the order of the facts they state (ADR-060)
     named = by_fact_date(c for c in view.area.claims if pid in c["persons"])
     own = [c for c in named if pid in subjects(c)]
-    others = [c for c in own if c["status"] not in QUESTIONED]
+    # estimates, notes, family accounts and derived claims fold into a group of their own;
+    # accepted claims stay with the others (contract 1.12.0)
+    others = [c for c in own if not is_question(c) and not c.get("kind")]
     certainty = person.get("certainty")
     return {
         "title": title,
@@ -1052,6 +1109,7 @@ def person_view(view: Lang, pid: str) -> dict[str, Any]:
         # what puts them "in question" leads their claims (ADR-059)
         "disputed": disputed_events(view, pid),
         "doubts": doubts_of(view, own),
+        "kinds": [claim_view(view, c) for c in own if c.get("kind")],
         # their other claims; those only naming them fold apart on the page (ADR-057)
         "claims": [claim_view(view, c) for c in others if "date" in c],
         "undated": [claim_view(view, c) for c in others if "date" not in c],

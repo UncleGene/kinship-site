@@ -533,6 +533,13 @@ def make_public(bundle: Bundle) -> PublicSite:
         and all(doc in kept for doc in c["documents"])
         and all(doc in kept for g in c.get("independence_groups", []) for doc in g)
     ]
+    # contract 1.12.0: a derived claim names only the public claims it rests on; one resting
+    # on family-only claims alone keeps its kind and names none
+    shown_claims = {c["id"] for c in claims}
+    for c in claims:
+        depends = [d for d in c.pop("depends_on", []) if d in shown_claims]
+        if depends:
+            c["depends_on"] = depends
     # ADR-013: with no references, the narrative's own visibility alone decides.
     narratives = [
         _public_copy(n)

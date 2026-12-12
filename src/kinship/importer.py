@@ -105,6 +105,7 @@ EVENT_TAGS = {
 }
 FAMILY_EVENT_TAGS = {"MARR": "marriage", "DIV": "divorce"}
 EVENT_STATUS = ("hypothesis", "conflicting")
+EVENT_KINDS = ("estimate", "account")  # contract 1.12.0, config 1.4.0
 ALTERNATE = re.compile(r"^alternate\s+(\w+)$", re.I)
 ID_CHARS = re.compile(r"[^A-Za-z0-9_-]")
 NON_LATIN = re.compile(r"[\u0400-\u04ff\u0590-\u05ff]")
@@ -134,6 +135,14 @@ def _event(node: Node, lang: str, kind: str) -> dict[str, Any]:
                 f"event _STATUS must be one of {', '.join(EVENT_STATUS)}, got {status!r}"
             )
         e["status"] = status
+    kind = gedcom.value(node, "_KIND").strip().lower()  # contract 1.12.0, config 1.4.0
+    if kind:
+        if kind not in EVENT_KINDS:
+            allowed = ", ".join(EVENT_KINDS)
+            raise ImportFailure(f"event _KIND must be one of {allowed}, got {kind!r}")
+        if status != "hypothesis":
+            raise ImportFailure(f"event _KIND {kind} needs _STATUS hypothesis")
+        e["kind"] = kind
     return e
 
 
@@ -690,6 +699,7 @@ def _claims(
     unknown ones are left out and make it family-only. A link given twice is written once."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
+    ids = {bundle_id(e["id"]) for e in items}
     for e in items:
         cid = bundle_id(e["id"])
         if cid in seen:
@@ -745,7 +755,28 @@ def _claims(
         if links:
             rec["links"] = list(links.values())
         rec.update(_found(e, f"claim {cid}"))
+        rec.update(_claim_kind(e, cid, ids))
         out.append(rec)
+    return out
+
+
+def _claim_kind(e: dict[str, Any], cid: str, ids: set[str]) -> dict[str, Any]:
+    """A claim's kind, depends_on and accepted (contract 1.12.0, config 1.4.0): depends_on
+    names other claims of the config, exactly when the kind is derived; accepted is written
+    only when true."""
+    out: dict[str, Any] = {}
+    if e.get("kind"):
+        out["kind"] = e["kind"]
+    depends = list(dict.fromkeys(map(bundle_id, e.get("depends_on", []))))
+    if (e.get("kind") == "derived") != bool(depends):
+        raise ImportFailure(f"claim {cid}: depends_on is given exactly when kind is derived")
+    unknown = [d for d in depends if d not in ids or d == cid]
+    if unknown:
+        raise ImportFailure(f"claim {cid}: depends_on names no other claim: {unknown}")
+    if depends:
+        out["depends_on"] = depends
+    if e.get("accepted"):
+        out["accepted"] = True
     return out
 
 

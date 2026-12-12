@@ -14,12 +14,12 @@ from kinship.fmt import Localized
 from kinship.kinship import Graph
 from kinship.public import record_links, research_branches
 from kinship.reader import (
-    QUESTIONED,
     TREE_CHANGES,
     Diagram,
     _in_question,
     branch_view,
     is_general_finding,
+    is_question,
     keyed,
     reader_view,
     written_for,
@@ -151,7 +151,7 @@ def report_page(
     for pid in order:
         line.setdefault(pid, "line_own")
 
-    doubts_first = lambda c: (c["status"] not in QUESTIONED, c["id"])  # noqa: E731
+    doubts_first = lambda c: (not is_question(c), c["id"])  # noqa: E731
     listed: set[str] = set()
     lines: dict[str, list[dict[str, Any]]] = {k: [] for k in REPORT_LINES}
     found = [  # photos the research found, shown under the first person they show (ADR-033)
@@ -191,7 +191,10 @@ def report_page(
         {"box": diagram.boxes[pid], "claim": claim_view(view, c)}
         for pid in order
         for c in sorted(view.area.claims, key=lambda c: c["id"])
-        if c["status"] in TREE_CHANGES and pid in (subjects(c) or c["persons"][:1])
+        # a claim with a kind is no open question, so no tree change (contract 1.12.0)
+        if c["status"] in TREE_CHANGES
+        and is_question(c)
+        and pid in (subjects(c) or c["persons"][:1])
     ]
     statuses = ("strongly-corroborated", "corroborated", "single-source", "hypothesis")
     written = {

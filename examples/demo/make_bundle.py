@@ -436,7 +436,7 @@ def write_bundle(root: Path) -> None:
     ]
     records = {
         "manifest": {
-            "schema_version": "1.11.0",
+            "schema_version": "1.12.0",
             "generated_at": "2026-11-30T12:00:00Z",
             "languages": ["en", "ru"],
             "roots": ["I3", "I8"],

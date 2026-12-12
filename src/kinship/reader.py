@@ -13,7 +13,6 @@ from kinship.fmt import date_sort_key
 from kinship.kinship import FORM, Graph, kinship_labels
 from kinship.public import Branch, Placeholder, event_versions
 from kinship.views import (
-    QUESTIONED,
     Household,
     Lang,
     chart_box,
@@ -21,6 +20,7 @@ from kinship.views import (
     disputed_events,
     doubts_of,
     is_finding,
+    is_question,
     narrative_view,
     subjects,
 )
@@ -69,7 +69,7 @@ class Diagram:
         for c in view.area.claims:
             # only a claim about the person marks them (ADR-026, ADR-028)
             for pid in subjects(c):
-                if c["status"] in QUESTIONED:
+                if is_question(c):
                     self.flags.setdefault(pid, set()).add("questioned")
                 if is_finding(c):  # adds or corrects a fact of the tree
                     self.flags.setdefault(pid, set()).add("new")
@@ -326,7 +326,7 @@ class Diagram:
             theirs = [c for c in self.view.area.claims if pid in subjects(c)]
             # their doubts stand apart, all of them (ADR-059); the newest others follow
             newest = sorted(
-                (c for c in theirs if c["status"] not in QUESTIONED),
+                (c for c in theirs if not is_question(c)),
                 key=lambda c: (c.get("found_on", ""), c["id"]),
                 reverse=True,
             )

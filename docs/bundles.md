@@ -24,6 +24,8 @@ For an empty list of people, families, or media, put `[]` in the corresponding r
 
 Give each record a unique ID within its file. In `families.json`, use person IDs for `partners` and `children`. To describe who appears in a photo, use person IDs in its `depicted` entries. Refer to documents by ID and to media by SHA-256 hash. Validation stops if a reference points to a missing record or if a media file’s contents don’t match its hash.
 
+An open claim (`hypothesis` or `unresolved`) is shown as a question unless it says otherwise. It can set a `kind`: `estimate`, `note`, `account`, or `derived`. A `derived` claim names the claims it rests on in `depends_on`. It can instead set `accepted` when the tree treats the hypothesis as resolved. A `hypothesis` event can set `kind` to `estimate` or `account`. Claim text uses the same light markup as narratives: blank lines start paragraphs and `**text**` is bold.
+
 For text such as titles and captions, use language keys, for example `{"en": "Family photo", "ru": "Семейная фотография"}`. Each person’s name entry has its own `lang` field.
 
 ## Choose what to share
@@ -39,7 +41,7 @@ Put `site.json` beside the bundle folder. Set a `title` for each site language a
 
 ## Set the bundle version
 
-Use `"schema_version": "1.11.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
+Use `"schema_version": "1.12.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
 
 ## Check, build, and preview
 

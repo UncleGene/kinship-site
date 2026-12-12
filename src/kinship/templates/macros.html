@@ -41,12 +41,15 @@
 {% macro arguments(sides) -%}
 <div class="arguments">{% for label, points in sides %}<div class="side"><strong>{{ label }}</strong><ul{% if points.lang != lang %} lang="{{ points.lang }}"{% endif %}>{% for p in points.text %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endfor %}</div>
 {%- endmacro %}
-{# with any dated claim, each line starts with its year or range (ADR-060) #}
-{% macro claim_list(claims, links=true) -%}
+{# with any dated claim, each line starts with its year or range (ADR-060); a claim's text
+   carries light markup (contract 1.12.0), its kind or acceptance shows beside its status, and
+   a derived claim names the claims it rests on, linking a person page's own lists, the only
+   ones with anchors #}
+{% macro claim_list(claims, links=true, anchors=false) -%}
 {% set timeline = claims | selectattr("when") | list | length > 0 %}
 <ul class="changes{% if timeline %} timeline{% endif %}">
 {% for c in claims %}
-<li>{% if timeline %}<span class="when">{{ c.when or "" }}</span><div class="claim">{% endif %}<span class="status">{% if c.research %}<span class="tag{% if c.get("found") %} tag-new{% endif %}">{{ c.research }}</span> {% endif %}{{ c.status }}{% if c.from_family %} · {{ c.from_family }}{% endif %}</span>{% if links and c.get("short") %}<details class="more"><summary><span class="excerpt">{{ t(c.short) }}</span> <span class="toggle">{{ ui.read_more }}</span><span class="toggle-less">{{ ui.read_less }}</span></summary><span>{{ t(c.text) }}</span></details>{% else %}<span>{{ t(c.text) }}</span>{% endif %}{% set online = c.get("links") or [] %}{% if c.confidence or c.documents or online %}<span class="small">{% if c.confidence %}{{ ui.confidence_label }}: {{ c.confidence }}{% endif %}{% if c.confidence and c.documents %} · {% endif %}{% if c.documents %}{{ ui.documents }}: {% for d in c.documents %}{% if links %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% else %}{{ t(d.name) }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if online %}{% if c.confidence or c.documents %} · {% endif %}{{ ui.online }}: {% for l in online %}{% if links %}<a href="{{ l.url }}" rel="noopener noreferrer nofollow">{{ t(l.title) }}</a>{% else %}{{ t(l.title) }} ({{ l.url }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>{% endif %}{% if c.get("arguments") %}{{ arguments(c.arguments) }}{% endif %}{% if c.get("evidence") %}<div class="evidence">{% for e in c.evidence %}<figure>{% if e.text %}<blockquote class="transcription">{{ t(e.text) }}</blockquote>{% else %}<img src="{{ e.src }}" alt="{{ e.name.text }}">{% endif %}<figcaption class="small">{{ t(e.name) }}{% if e.ref %} · {{ e.ref }}{% endif %}</figcaption></figure>{% endfor %}</div>{% endif %}{% if timeline %}</div>{% endif %}</li>
+<li{% if anchors %} id="claim-{{ c.id }}"{% endif %}>{% if timeline %}<span class="when">{{ c.when or "" }}</span><div class="claim">{% endif %}<span class="status">{% if c.research %}<span class="tag{% if c.get("found") %} tag-new{% endif %}">{{ c.research }}</span> {% endif %}{% if c.accepted %}<span class="tag tag-accepted">{{ c.accepted }}</span> {% endif %}{% if c.kind %}<span class="tag tag-kind">{{ c.kind }}</span>{% else %}{{ c.status }}{% endif %}{% if c.from_family %} · {{ c.from_family }}{% endif %}</span>{% if links and c.get("short") %}<details class="more"><summary><span class="excerpt">{{ t(c.short) }}</span> <span class="toggle">{{ ui.read_more }}</span><span class="toggle-less">{{ ui.read_less }}</span></summary>{{ prose(c.text) }}</details>{% else %}{{ prose(c.text) }}{% endif %}{% if c.depends %}<span class="small depends">{{ ui.rests_on }}: {% for d in c.depends %}{% if links and d.href %}<a href="{{ d.href }}">{{ t(d.text) }}</a>{% else %}{{ t(d.text) }}{% endif %}{% if not loop.last %}; {% endif %}{% endfor %}</span>{% endif %}{% set online = c.get("links") or [] %}{% if c.confidence or c.documents or online %}<span class="small">{% if c.confidence %}{{ ui.confidence_label }}: {{ c.confidence }}{% endif %}{% if c.confidence and c.documents %} · {% endif %}{% if c.documents %}{{ ui.documents }}: {% for d in c.documents %}{% if links %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% else %}{{ t(d.name) }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if online %}{% if c.confidence or c.documents %} · {% endif %}{{ ui.online }}: {% for l in online %}{% if links %}<a href="{{ l.url }}" rel="noopener noreferrer nofollow">{{ t(l.title) }}</a>{% else %}{{ t(l.title) }} ({{ l.url }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</span>{% endif %}{% if c.get("arguments") %}{{ arguments(c.arguments) }}{% endif %}{% if c.get("evidence") %}<div class="evidence">{% for e in c.evidence %}<figure>{% if e.text %}<blockquote class="transcription">{{ t(e.text) }}</blockquote>{% else %}<img src="{{ e.src }}" alt="{{ e.name.text }}">{% endif %}<figcaption class="small">{{ t(e.name) }}{% if e.ref %} · {{ e.ref }}{% endif %}</figcaption></figure>{% endfor %}</div>{% endif %}{% if timeline %}</div>{% endif %}</li>
 {% endfor %}
 </ul>
 {%- endmacro %}
@@ -80,10 +83,10 @@
 {%- endmacro %}
 {# everything that puts a person "in question", under the card's own words (ADR-059):
    events whose records disagree, then doubtful claims with their status #}
-{% macro in_question(d, level=4) -%}
+{% macro in_question(d, level=4, anchors=false) -%}
 {% if d.disputed or d.doubts %}<h{{ level }} class="in-question"><span class="tag tag-questioned">{{ ui.in_question }}</span> {{ d.disputed | length + d.doubts | length }}</h{{ level }}>
 {% if d.disputed %}<ul class="disputed">{% for e in d.disputed %}<li>{{ e.label }}: {{ event_text(e) }}</li>{% endfor %}</ul>{% endif %}
-{% if d.doubts %}{{ claim_list(d.doubts) }}{% endif %}{% endif %}
+{% if d.doubts %}{{ claim_list(d.doubts, anchors=anchors) }}{% endif %}{% endif %}
 {%- endmacro %}
 {% macro marked(entries) -%}
 <ul class="marked">

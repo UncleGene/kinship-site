@@ -52,7 +52,7 @@ def test_markup_renders_on_the_findings_page_in_both_parts(tmp_path):
         assert "**" not in html
 
 
-def test_the_schema_documents_the_markup_on_narratives_only():
+def test_the_schema_documents_the_markup_on_narratives_and_claims():
     import json
     from importlib import resources
 
@@ -61,4 +61,5 @@ def test_the_schema_documents_the_markup_on_narratives_only():
     )
     defs = schema["$defs"]
     assert "Light markup" in defs["narratives"]["items"]["properties"]["text"]["description"]
-    assert "description" not in defs["evidence"]["items"]["properties"]["text"]
+    # contract 1.12.0: claim text carries the same markup
+    assert "Light markup" in defs["evidence"]["items"]["properties"]["text"]["description"]

@@ -114,6 +114,8 @@ body.wide { max-width: 72rem; }
 .tag { font-size: 0.78rem; font-weight: 700; border-radius: 1rem; padding: 0.05rem 0.5rem; white-space: nowrap; }
 .tag-new { color: var(--new); background: var(--new-bg); }
 .tag-questioned, .tag-uncertain { color: var(--doubt); background: var(--doubt-bg); }
+.tag-kind { color: var(--muted); background: var(--soft); }
+.tag-accepted { color: var(--new); background: var(--new-bg); }
 .uncertain-notice { border-left: 4px dashed var(--doubt); padding: 0.25rem 0.75rem; margin: 0.5rem 0 1rem; }
 .uncertain-notice p { margin: 0.25rem 0; }
 .reader { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }

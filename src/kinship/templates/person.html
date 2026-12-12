@@ -32,7 +32,7 @@
 {% block pinned %}
 <h1>{{ t(person.title) }}</h1>
 {% set sections = [("diagram", ui.family_tree)] %}
-{% if person.claims or person.undated or person.shared or person.doubts or person.disputed or person.reader.overview %}{% set sections = sections + [("overview", ui.established)] %}{% endif %}
+{% if person.claims or person.undated or person.shared or person.kinds or person.doubts or person.disputed or person.reader.overview %}{% set sections = sections + [("overview", ui.established)] %}{% endif %}
 {% if person.documents %}{% set sections = sections + [("documents", ui.documents ~ " (" ~ person.documents | length ~ ")")] %}{% endif %}
 {% if person.photos or person.headstones %}{% set sections = sections + [("photos", ui.photos ~ " (" ~ (person.photos | length + person.headstones | length) ~ ")")] %}{% endif %}
 {{ page_nav(sections) }}
@@ -42,12 +42,13 @@
 {{ reader_head(person, person.reader.head) }}
 {{ reader_tree(person.reader) }}
 {% if person.summary %}<p class="lede">{{ t(person.summary) }}</p>{% endif %}
-{% if person.claims or person.undated or person.shared or person.doubts or person.disputed or person.reader.overview %}
+{% if person.claims or person.undated or person.shared or person.kinds or person.doubts or person.disputed or person.reader.overview %}
 <h2 id="overview">{{ ui.established }}</h2>
-{{ in_question(person, 3) }}
-{{ claim_list(person.claims) if person.claims }}
-{% if person.undated %}{% if person.claims %}<h3 id="undated">{{ ui.date_unknown }}</h3>{% endif %}{{ claim_list(person.undated) }}{% endif %}
-{% if person.shared %}<details class="shared"><summary>{{ ui.with_relatives }}: {{ person.shared | length }}</summary>{{ claim_list(person.shared) }}</details>{% endif %}
+{{ in_question(person, 3, anchors=true) }}
+{% if person.kinds %}<details class="shared kinds"><summary>{{ ui.claim_kinds }}: {{ person.kinds | length }}</summary>{{ claim_list(person.kinds, anchors=true) }}</details>{% endif %}
+{{ claim_list(person.claims, anchors=true) if person.claims }}
+{% if person.undated %}{% if person.claims %}<h3 id="undated">{{ ui.date_unknown }}</h3>{% endif %}{{ claim_list(person.undated, anchors=true) }}{% endif %}
+{% if person.shared %}<details class="shared"><summary>{{ ui.with_relatives }}: {{ person.shared | length }}</summary>{{ claim_list(person.shared, anchors=true) }}</details>{% endif %}
 {% if person.reader.overview %}{% for n in person.reader.overview %}<details class="finding" id="finding-{{ n.id }}"><summary>{{ t(n.title) }}</summary>{{ prose(n.text) }}{% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}</details>{% endfor %}{% endif %}
 {% endif %}
 {% if person.documents %}
