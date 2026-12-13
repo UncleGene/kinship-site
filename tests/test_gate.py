@@ -161,3 +161,22 @@ def test_axe_runs_without_a_checkout_from_node_packages_in_the_working_directory
     assert gate(tmp_path)[axe] == "SKIP"
     monkeypatch.chdir(checkout)  # a directory holding node_modules with axe-core and jsdom
     assert gate(tmp_path)[axe] == "PASS"
+
+
+def test_axe_samples_one_page_per_kind_including_per_record_subpages():
+    """Every person's report is one kind with the others, not one each: a large site's
+    sample stays dozens of pages instead of exhausting Node's heap. Awards and branches,
+    whose pages differ, and each language and area keep their own samples."""
+    pages = [
+        "/", "/en/", "/person/I1/", "/person/I2/", "/en/person/I2/", "/document/D1/",
+        "/document/D2/", "/family/person/I1/report/", "/family/person/I2/report/",
+        "/family/en/person/I2/report/", "/award/lenin/", "/award/red-star/", "/awards/",
+        "/branch/1/", "/branch/other/", "/documents/branches/", "/audience/a/x/",
+        "/audience/b/y/", "/audience/a/",
+    ]  # fmt: skip
+    assert kinship.gate._sample_pages(pages) == [
+        "/", "/audience/a/", "/audience/a/x/", "/award/lenin/", "/award/red-star/", "/awards/",
+        "/branch/1/", "/branch/other/", "/document/D1/", "/documents/branches/", "/en/",
+        "/en/person/I2/", "/family/en/person/I2/report/", "/family/person/I1/report/",
+        "/person/I1/",
+    ]  # fmt: skip

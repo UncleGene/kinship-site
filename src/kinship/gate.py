@@ -13,7 +13,7 @@ import re
 import shutil
 import subprocess
 from collections import deque
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
@@ -449,6 +449,23 @@ def _has_node_packages(directory: Path) -> bool:
     return all((directory / "node_modules" / p).is_dir() for p in NODE_PACKAGES)
 
 
+# CONTENT's records, also matched before a subpage (a person's report); awards and
+# branches stay one kind each, as their pages differ (the "other relatives" branch)
+RECORD = re.compile(r"/(person|document|photo)/[^/]+/")
+
+
+def _sample_pages(urls: Iterable[str]) -> list[str]:
+    """The first URL of each page kind: a person's, document's or photo's ID is a wildcard,
+    its subpages included, so one Node process holds dozens of pages, not one per record
+    (jsdom keeps memory per page)."""
+    sample: dict[str, str] = {}
+    for url in sorted(urls):
+        kind = RECORD.sub(r"/\1/*/", url)
+        kind = re.sub(r"/audience/[^/]+/[^/]+/$", "/audience/*/*/", kind)
+        sample.setdefault(re.sub(r"/audience/[^/]+/", "/audience/*/", kind), url)
+    return sorted(sample.values())
+
+
 def check_accessibility(b: Built) -> Result:
     node = shutil.which("node")
     base = next((d for d in (Path.cwd(), ROOT) if _has_node_packages(d)), None)
@@ -458,15 +475,7 @@ def check_accessibility(b: Built) -> Result:
             "SKIP",
             "needs node, and axe-core and jsdom in node_modules here or in the checkout",
         )
-    sample: dict[str, str] = {}
-    for url in sorted(b.pages):
-        kind = (
-            re.sub(r"/[^/]+/$", "/*/", url)
-            if CONTENT.search(url) or re.search(r"/audience/[^/]+/[^/]+/$", url)
-            else url
-        )
-        sample.setdefault(re.sub(r"/audience/[^/]+/", "/audience/*/", kind), url)
-    files = [str(_target(b.site, u)) for u in sample.values()]
+    files = [str(_target(b.site, u)) for u in _sample_pages(b.pages)]
     run = subprocess.run(
         [node, str(Path(__file__).with_name("a11y.cjs")), *files],
         capture_output=True,
