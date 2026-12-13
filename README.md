@@ -57,7 +57,7 @@ Put your GEDCOM export and a file named `config.json` in a private working folde
 - **Choose the language.** The site interface supports English (`en`) and Russian (`ru`). Use the same language code in `languages`, the GEDCOM entry, and the title.
 - **Run the import, validation, build, and preview commands above** from your working folder. Relative paths in the settings are read from the folder where you run the command. To import again, give the new bundle a different folder name or start with an empty folder. A successful build replaces an earlier build at the same output path.
 
-To classify unlisted people by dates, add `"living_years": 110` to the settings. An unlisted person then counts as deceased if they have a death or burial record, or if their latest possible birth year was at least 110 years ago. An explicit status always takes precedence. Review the public preview before publishing.
+To classify unlisted people by dates, add `"living_years": 110` to the settings. An unlisted person then counts as deceased if they have a death or burial record, or if their latest possible birth year was at least 110 years ago. An explicit status always takes precedence. A couple appears publicly when at least one partner is public. A private partner is shown only as an anonymous placeholder, and the couple’s events, such as their marriage, stay in the family area. Review the public preview before publishing.
 
 **Keep your working files private.** The GEDCOM, settings, bundle, and build output can all contain private family information. The build rejects missing or unknown visibility values and checks the generated public pages for leaks.
 

@@ -32,7 +32,7 @@ For text such as titles and captions, use language keys, for example `{"en": "Fa
 
 - Set each record’s `visibility` to `public` or `family`. Missing or unknown values stop the build.
 - **Set every living person’s visibility to `family`.** When you supply a bundle, the builder uses the visibility you set. It publishes people marked `public` regardless of their dates.
-- Public family trees can show anonymous placeholders for private relatives. Documents, claims, and written findings can be withheld when they refer to private people or records. Photos marked `public` can still appear even if they include private people. The site removes their private tags and suppresses the title and caption. Set the photo to `family` if its image should stay private.
+- Public family trees can show anonymous placeholders for private relatives. A public family with a private partner shows that partner as a placeholder, and its events appear publicly only when every partner is public. Documents, claims, and written findings can be withheld when they refer to private people or records. Photos marked `public` can still appear even if they include private people. The site removes their private tags and suppresses the title and caption. Set the photo to `family` if its image should stay private.
 - Every invited relative can open the family area. Leave any material that requires a narrower audience out of the bundle.
 
 ## Add the site settings

@@ -1174,7 +1174,9 @@ def import_gedcom(
         children = [bundle_id(k["val"]) for k in gedcom.kids(f, "CHIL")]
         partners = [p for p in dict.fromkeys(partners) if p in known]
         children = [c for c in dict.fromkeys(children) if c in known]
-        public = partners and all(visibility[p] == "public" for p in partners)
+        # public when a partner is: a hidden partner becomes a placeholder and the couple's
+        # events stay family-only (R-03, make_public)
+        public = any(visibility[p] == "public" for p in partners)
         family: dict[str, Any] = {
             "id": bundle_id(fid),
             "partners": partners,
@@ -1202,7 +1204,7 @@ def import_gedcom(
             "partners": partners,
             "children": children,
             "visibility": "public"
-            if all(visibility[p] == "public" for p in partners)
+            if any(visibility[p] == "public" for p in partners)
             else "family",
         }
         families.append(family)

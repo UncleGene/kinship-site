@@ -7,6 +7,10 @@ gives public templates only that model. Every build also scans the public output
 material. Having both controls catches mistakes in data selection and in generated output.
 
 Private relatives can appear as anonymous relationship placeholders where the public tree needs them.
+The importer makes a family public when at least one partner is public: hiding it would leave
+public people without their relatives. The placeholder shows that the public person had a partner,
+and a surname only when a public relative shares it. The couple's events, a divorce included,
+stay in the family area because they describe the private partner too.
 Public output never references family URLs. Images are re-encoded and published PDFs are rebuilt
 from rendered pages to remove embedded metadata.
 
