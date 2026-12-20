@@ -14,6 +14,14 @@ def test_prose_makes_paragraphs_breaks_and_bold_and_escapes_everything_else():
     assert plain("a **b** c") == "a b c"
 
 
+def test_inline_document_markup_requires_opt_in_for_prose_and_excerpts():
+    text = "See **[the register](doc:D1)**."
+    assert prose(text) == "<p>See <strong>[the register](doc:D1)</strong>.</p>"
+    assert plain(text) == "See [the register](doc:D1)."
+    assert plain(text, inline_documents=True) == "See the register."
+    assert plain("[A &amp; **B**](doc:D1)", inline_documents=True) == "A &amp; **B**"
+
+
 def add_week(data, files):
     """A later public weekly summary, so the home page has an earlier week to link."""
     n7 = next(n for n in data["narratives.json"] if n["id"] == "N7")

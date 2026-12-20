@@ -681,7 +681,9 @@ class Lang:
         teasers = [
             {
                 **narrative_view(self, n),
-                "excerpt": _excerpt(_plain(text)),
+                "excerpt": _excerpt(
+                    _plain(text, inline_documents=n.get("inline_documents", False))
+                ),
                 "branch": placed.get(n["id"]),
             }
             for n in sorted(self.area.narratives, key=lambda n: n["id"])
@@ -957,9 +959,9 @@ def depends_on(view: Lang, claim: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
-def _plain(text: Localized) -> Localized:
+def _plain(text: Localized, *, inline_documents: bool = False) -> Localized:
     """A text without its light markup, for excerpts."""
-    return Localized(plain(text.text), text.lang)
+    return Localized(plain(text.text, inline_documents=inline_documents), text.lang)
 
 
 def research_label(view: Lang, claim: dict[str, Any]) -> str | None:
@@ -999,16 +1001,22 @@ def _shortened(text: Localized) -> Localized | None:
 
 def narrative_view(view: Lang, narrative: dict[str, Any]) -> dict[str, Any]:
     """A finding with the persons and documents of this part it refers to."""
+    docs = {
+        d: view.document_link(view.area.documents[d])
+        for d in narrative["documents"]
+        if d in view.area.documents
+    }
     return {
         "id": narrative["id"],
         "title": view.text(narrative["title"]),
         "text": view.text(narrative["text"]),
         "persons": view.members(p for p in narrative["persons"] if p in view.area.persons),
-        "documents": [
-            view.document_link(view.area.documents[d])
-            for d in narrative["documents"]
-            if d in view.area.documents
-        ],
+        "documents": list(docs.values()),
+        "inline_documents": (
+            {doc: link["href"] for doc, link in docs.items()}
+            if narrative.get("inline_documents")
+            else None
+        ),
     }
 
 

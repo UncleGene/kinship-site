@@ -22,7 +22,7 @@ also serves living relatives and private material through a protected deployment
 | R-14 | Provide record and media pages with links that make published material reachable from the site. |
 | R-15 | Generate a person-centered tree for the public and family views from the records eligible for each view. |
 | R-16 | Provide surname browsing and a search index for each part of the site. The public search index contains public entries only. |
-| R-17 | Show research findings, claims, and sources according to their visibility and status. Mark a person “in question” only for open questions: estimates, research notes, family accounts, claims derived from another claim, and accepted hypotheses are labelled instead. |
+| R-17 | Show research findings, claims, and sources according to their visibility and status. Findings can link to listed supporting documents within the text. Validate references in every translation and withhold a public finding if any cited document is withheld. Mark a person “in question” only for open questions: estimates, research notes, family accounts, claims derived from another claim, and accepted hypotheses are labelled instead. |
 | R-18 | Build and preview locally without a hosting account. Preview listens on loopback by default. |
 | R-19 | Support small screens, keyboard navigation, and light and dark themes. Include automated accessibility checks. |
 | R-20 | Provide a dry run. Before publishing to Cloudflare Workers, verify Access covers both `/family` and `/family/*` and close alternate routes to the family files. Attach the site’s hostname only after upload and a second protection check. Disconnect the hostname if the live check finds a family URL reachable without signing in. Report an unreachable site as unverified. |

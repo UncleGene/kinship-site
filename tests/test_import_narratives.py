@@ -79,6 +79,20 @@ def test_namesake_pairs_reviewed_all_and_candidates(tmp_path):
         ({"narratives": [{"id": "N", **TEXT, "readers": ["I9"]}]}, "readers not in the bundle"),
         ({"narratives": [{"id": "N", **TEXT, "roots": ["I3"]}]}, "not in the bundle roots"),
         ({"narratives": [{"id": "N", **TEXT, "week_of": "2026-11-17"}]}, "not a Monday"),
+        (
+            {
+                "narratives": [
+                    {
+                        "id": "N",
+                        **TEXT,
+                        "text": {"ru": "[Источник](doc:missing)"},
+                        "inline_documents": True,
+                        "documents": ["missing"],
+                    }
+                ]
+            },
+            "unknown inline document missing",
+        ),
         ({"shares_name_with": {"I9": ["I1"]}}, "I9: unknown person"),
         ({"shares_name_with": {"I1": ["I2"]}}, "I1 is public"),
         ({"shares_name_with": {"I3": ["I6"]}}, "not a public person"),

@@ -67,6 +67,8 @@ The [import settings reference](src/kinship/schema/import-config-v1.schema.json)
 
 You can also add photos and scanned documents, research claims with their sources, written findings, and people or family relationships recorded outside your GEDCOM. For a bilingual site, supply one GEDCOM per language with matching person IDs. Other options include Russian name forms and transliteration, and credited images for awards recorded as `EVEN <award name>` with `TYPE Military Award`.
 
+To link to a supporting scan from a sentence in a finding, see [inline document citations](docs/bundles.md#cite-a-document-inside-a-finding).
+
 **Review what each photo shows.** The importer can make a group photo public when it includes someone who appears on the public site, even if other people in the photo are private. Set the photo’s `visibility` to `"family"` to keep it in the family area. To allow a document, research claim, or written finding to appear publicly, set `"public_ok": true` in the import settings. The importer still checks who and what the record refers to.
 
 ## Check and publish your site

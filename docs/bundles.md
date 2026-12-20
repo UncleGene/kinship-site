@@ -28,6 +28,20 @@ An open claim (`hypothesis` or `unresolved`) is shown as a question unless it sa
 
 For text such as titles and captions, use language keys, for example `{"en": "Family photo", "ru": "Семейная фотография"}`. Each person’s name entry has its own `lang` field.
 
+### Cite a document inside a finding
+
+Set `"inline_documents": true` on a finding in `narratives.json` (or in the GEDCOM import
+settings). List the document ID in `documents`, then write `[the school register](doc:register-1912)`
+where you want the link in `text`. Each translation can use its own label. The label is plain text
+on one line and cannot contain square brackets. Use the exact bundle document ID
+after `doc:`. The site generates the link for the current language and audience. Printable reports
+and text excerpts show the label as text.
+
+Invalid references in any translation stop validation or import. If a cited document is marked
+`family`, set the finding to `family` as well. The GEDCOM importer assigns family visibility
+automatically. To publish a separately reviewed version, add a public finding with `public_version_of`
+set to the family finding's ID and give it its own approved text and document list.
+
 ## Choose what to share
 
 - Set each record’s `visibility` to `public` or `family`. Missing or unknown values stop the build.
@@ -41,7 +55,7 @@ Put `site.json` beside the bundle folder. Set a `title` for each site language a
 
 ## Set the bundle version
 
-Use `"schema_version": "1.12.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
+Use `"schema_version": "1.13.0"` in `manifest.json` for the current format. The builder accepts version numbers in the `1.x` series and validates fields against its own schema. If you use fields added in a newer release, use a builder that understands them. A breaking format change uses a new major version, such as `2.0.0`, which the current builder rejects.
 
 ## Check, build, and preview
 

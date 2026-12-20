@@ -37,6 +37,20 @@ schema is the interface between them, and the import settings have their own ver
 supported versions can continue to work as new optional fields are added. Breaking format changes
 require a new major version.
 
+### ADR-071 — Resolve inline citations within the current audience
+
+Accepted 2026-12-20. Readers need to tell which document supports a sentence in a finding.
+Contract 1.13.0 lets a finding opt in to inline document references. Each target must also be in
+the finding's document list, which already determines whether the public model can show the
+finding. Treat citation labels as authored text and build links from the audience's document map.
+Use a separately reviewed public version when the full finding cites protected material.
+
+Literal URLs would be easy to author but could bypass the filtered record model. Hiding just the
+link would leave the unrevised sentence on the public page. Requiring an opt-in and a document
+list entry takes more authoring effort and keeps old prose and the existing visibility rules
+intact. Cover both audiences and translations in the build tests and document the markup in the
+bundle guide and the importer configuration schema.
+
 ## Run release checks on invented data
 
 CI runs on synthetic bundles and uses no deployment credentials. It verifies that the installed

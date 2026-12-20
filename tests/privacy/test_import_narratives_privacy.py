@@ -32,7 +32,14 @@ def test_narrative_visibility(tmp_path):
             {"id": "readers", **TEXT, "readers": ["I1"], "public_ok": True},
             {"id": "living", **TEXT, "persons": ["I1", "I3"], "public_ok": True},
             {"id": "unknown-person", **TEXT, "persons": ["I9"], "public_ok": True},
-            {"id": "family-doc", **TEXT, "documents": ["A-fam"], "public_ok": True},
+            {
+                "id": "family-doc",
+                **TEXT,
+                "text": {"en": "See [the original](doc:A-fam)."},
+                "inline_documents": True,
+                "documents": ["A-fam"],
+                "public_ok": True,
+            },
             {"id": "unknown-doc", **TEXT, "documents": ["A-9"], "public_ok": True},
         ],
     )
@@ -48,6 +55,7 @@ def test_narrative_visibility(tmp_path):
         "family-doc": "family",
         "unknown-doc": "family",
     }
+    assert bundle.narratives[-2]["inline_documents"] is True
 
 
 def test_namesake_pairs_join_only_a_non_public_and_a_public_person_of_one_name(tmp_path):

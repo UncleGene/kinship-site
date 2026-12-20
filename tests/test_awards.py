@@ -13,7 +13,7 @@ from synthetic import add_award, write_bundle
 def test_an_award_with_its_emblem_and_a_note_loads(tmp_path):
     bundle = load_bundle(write_bundle(tmp_path, lambda d, f: add_award(d, f, note={"en": "No 7"})))
     assert [a["id"] for a in bundle.awards] == ["A1"]
-    assert CONTRACT_VERSION == "1.12.0"
+    assert CONTRACT_VERSION == "1.13.0"
 
 
 def test_an_emblem_is_published_but_is_no_photo(tmp_path):

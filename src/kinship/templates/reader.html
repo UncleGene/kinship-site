@@ -1,4 +1,4 @@
-{% from "macros.html" import t, claim_list, event_text, award_icon, prose, in_question with context %}
+{% from "macros.html" import t, claim_list, event_text, award_icon, narrative_prose, in_question with context %}
 {% from "hourglass.html" import hourglass with context %}
 {# A person's tree as a reader sees it (ADR-032): the hourglass with marks beside a panel
    that always holds the legend, so nothing moves when a person is chosen. The claims are
@@ -10,7 +10,7 @@
 {% for n in r.overview %}
 <details class="finding" id="finding-{{ n.id }}">
 <summary>{{ t(n.title) }}</summary>
-{{ prose(n.text) }}
+{{ narrative_prose(n) }}
 {% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 </details>
 {% endfor %}

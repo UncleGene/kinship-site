@@ -959,6 +959,8 @@ def _narratives(
             "documents": documents,
             "visibility": "public" if public else "family",
         }
+        if x.get("inline_documents"):
+            rec["inline_documents"] = True  # the staged bundle validates every citation
         if x.get("kind"):
             rec["kind"] = x["kind"]
         if readers:

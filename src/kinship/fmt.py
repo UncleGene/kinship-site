@@ -131,18 +131,37 @@ def sort_key(text: str) -> tuple[str, str]:
 
 
 BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
+DOCUMENT_REFERENCE = re.compile(r"\[([^\[\]\r\n]+)\]\(doc:([A-Za-z0-9][A-Za-z0-9_-]*)\)")
+DOCUMENT_MARKER = re.compile(r"\(\s*doc\s*:")
 
 
-def prose(text: str) -> Markup:
+def _inline_references(escaped: str, links: dict[str, str]) -> str:
+    def render(match: re.Match[str]) -> str:
+        label, doc = match.groups()
+        # A label is plain text, including asterisks. Bold can wrap a whole link.
+        label = label.replace("*", "&#42;")
+        href = links.get(doc)
+        return f'<a href="{escape(href)}">{label}</a>' if href else label
+
+    return DOCUMENT_REFERENCE.sub(render, escaped)
+
+
+def prose(text: str, document_links: dict[str, str] | None = None) -> Markup:
     """A narrative's light markup as HTML: paragraphs at blank lines, line breaks kept,
-    **bold** strong. The text is escaped first, so nothing else becomes markup."""
+    **bold** strong, and optional document links. An empty map renders citation labels only.
+    The text and the generated URLs are escaped before they become HTML."""
+
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text.strip()) if p.strip()]
-    html = (
-        BOLD.sub(r"<strong>\1</strong>", str(escape(p))).replace("\n", "<br>\n") for p in paragraphs
-    )
+    escaped = [str(escape(p)) for p in paragraphs]
+    if document_links is not None:
+        escaped = [_inline_references(p, document_links) for p in escaped]
+    html = [BOLD.sub(r"<strong>\1</strong>", p).replace("\n", "<br>\n") for p in escaped]
     return Markup("\n".join(f"<p>{p}</p>" for p in html))
 
 
-def plain(text: str) -> str:
+def plain(text: str, inline_documents: bool = False) -> str:
     """A narrative's text without its markup, for excerpts."""
+    if inline_documents:
+        escaped = _inline_references(str(escape(text)), {})
+        return Markup(BOLD.sub(r"\1", escaped)).unescape()
     return BOLD.sub(r"\1", text)

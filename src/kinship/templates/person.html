@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import t, member, claim_list, cards, event_text, award_fact, in_question, page_nav, prose with context %}
+{% from "macros.html" import t, member, claim_list, cards, event_text, award_fact, in_question, page_nav, narrative_prose with context %}
 {% from "reader.html" import reader_tree with context %}
 {% block title %}{{ person.title.text }} · {{ site_title.text }}{% endblock %}
 {% macro fact_rows(facts) -%}
@@ -49,7 +49,7 @@
 {{ claim_list(person.claims, anchors=true) if person.claims }}
 {% if person.undated %}{% if person.claims %}<h3 id="undated">{{ ui.date_unknown }}</h3>{% endif %}{{ claim_list(person.undated, anchors=true) }}{% endif %}
 {% if person.shared %}<details class="shared"><summary>{{ ui.with_relatives }}: {{ person.shared | length }}</summary>{{ claim_list(person.shared, anchors=true) }}</details>{% endif %}
-{% if person.reader.overview %}{% for n in person.reader.overview %}<details class="finding" id="finding-{{ n.id }}"><summary>{{ t(n.title) }}</summary>{{ prose(n.text) }}{% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}</details>{% endfor %}{% endif %}
+{% if person.reader.overview %}{% for n in person.reader.overview %}<details class="finding" id="finding-{{ n.id }}"><summary>{{ t(n.title) }}</summary>{{ narrative_prose(n) }}{% if n.documents %}<p class="small">{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}</details>{% endfor %}{% endif %}
 {% endif %}
 {% if person.documents %}
 <h2 id="documents">{{ ui.documents }}</h2>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import t, member, search_box, prose with context %}
+{% from "macros.html" import t, member, search_box, narrative_prose with context %}
 {% block title %}{{ page.title.text }}{% endblock %}
 {% block main %}
 <h1>{{ t(page.title) }}</h1>
@@ -46,7 +46,7 @@
 <article class="finding">
 <h4><a href="{{ n.href }}">{{ t(n.title) }}</a></h4>
 {% if n.branches %}<p class="small">{% for b in n.branches %}{{ t(b) }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-{{ prose(n.text) }}
+{{ narrative_prose(n) }}
 </article>
 {% endfor %}
 </section>

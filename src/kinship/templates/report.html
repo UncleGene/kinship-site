@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import t, claim_list, prose with context %}
+{% from "macros.html" import t, claim_list, narrative_prose with context %}
 {% from "hourglass.html" import hourglass with context %}
 {% block title %}{{ ui.report_title.format(page.title.text) }} · {{ site_title.text }}{% endblock %}
 {% block main %}
@@ -30,7 +30,7 @@
 <p class="sub">{{ ui.report_prepared.format(page.date) }}</p>
 <p class="tools"><button type="button" onclick="window.print()">{{ ui.report_print }}</button> <a href="{{ page.reader_page }}">{{ t(page.title) }}</a></p>
 {% for n in page.letter %}
-<section class="letter"><h2 class="first">{{ t(n.title) }}</h2>{{ prose(n.text) }}</section>
+<section class="letter"><h2 class="first">{{ t(n.title) }}</h2>{{ narrative_prose(n, links=false) }}</section>
 {% endfor %}
 <h2 class="first" id="legend">{{ ui.report_legend }}</h2>
 <ul class="legend-list">{% for item in page.legend %}<li>{{ item }}</li>{% endfor %}</ul>
@@ -44,7 +44,7 @@
 {% if page.overview %}
 <h3>{{ ui.established }}</h3>
 {% for n in page.overview %}
-<section class="finding"><h4>{{ t(n.title) }}</h4>{{ prose(n.text) }}</section>
+<section class="finding"><h4>{{ t(n.title) }}</h4>{{ narrative_prose(n, links=false) }}</section>
 {% endfor %}
 {% endif %}
 {% for l in page.lines %}
@@ -72,7 +72,7 @@
 {% for key, title in (("questions", ui.report_questions), ("status", ui.report_status)) %}
 <h2 id="{{ key }}">{{ title }}</h2>
 {% for n in page[key] %}
-<section class="written"><h3>{{ t(n.title) }}</h3>{{ prose(n.text) }}</section>
+<section class="written"><h3>{{ t(n.title) }}</h3>{{ narrative_prose(n, links=false) }}</section>
 {% else %}
 <p class="pending">{{ ui.report_pending }}</p>
 {% endfor %}

@@ -1,8 +1,11 @@
 {% macro t(value) -%}
 {% if value.lang == lang %}{{ value.text }}{% else %}<span lang="{{ value.lang }}">{{ value.text }}</span>{% endif %}
 {%- endmacro %}
-{% macro prose(value) -%}
-<div class="prose"{% if value.lang != lang %} lang="{{ value.lang }}"{% endif %}>{{ value.text | prose }}</div>
+{% macro prose(value, document_links=none) -%}
+<div class="prose"{% if value.lang != lang %} lang="{{ value.lang }}"{% endif %}>{{ value.text | prose(document_links) }}</div>
+{%- endmacro %}
+{% macro narrative_prose(n, links=true) -%}
+{{ prose(n.text, {} if not links and n.inline_documents is not none else n.inline_documents) }}
 {%- endmacro %}
 {% macro member(m) -%}
 {% if m.href %}<a href="{{ m.href }}">{{ t(m.name) }}</a>{% else %}<span class="private">{{ t(m.name) }}</span>{% endif %}{% if m.get("uncertain") %} <span class="tag tag-uncertain">{{ m.uncertain }}</span>{% endif %}
@@ -32,7 +35,7 @@
 {% for n in items %}
 <article class="finding" id="finding-{{ n.id }}">
 <h{{ level }}>{{ t(n.title) }}</h{{ level }}>
-{{ prose(n.text) }}
+{{ narrative_prose(n) }}
 {% if (show_persons and n.persons) or n.documents %}<p class="small">{% if show_persons and n.persons %}{{ ui.persons }}: {% for m in n.persons %}{{ member(m) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if show_persons and n.persons and n.documents %} · {% endif %}{% if n.documents %}{{ ui.documents }}: {% for d in n.documents %}<a href="{{ d.href }}">{{ t(d.name) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endif %}
 </article>
 {% endfor %}

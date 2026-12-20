@@ -19,18 +19,18 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, ValidationError, validators
 
-from kinship.fmt import CatalogueError, catalogue
+from kinship.fmt import DOCUMENT_MARKER, DOCUMENT_REFERENCE, CatalogueError, catalogue
 from kinship.names import full_names
 
 ACCEPTED_MAJORS = (1,)
-CONTRACT_VERSION = "1.12.0"  # what this release writes (`kinship import gedcom`, ADR-066)
+CONTRACT_VERSION = "1.13.0"  # what this release writes (`kinship import gedcom`, ADR-066)
 # Contract 1.0.0 is the 0.6.0 format declared stable (ADR-037); 1.x only adds optional fields
 # (1.1.0: ADR-044; 1.2.0: ADR-046, ADR-047; 1.3.0: narrative markup, ADR-051;
 # 1.4.0: document type and principals, ADR-052; 1.5.0: claim date, ADR-060;
 # 1.6.0: photo and headstone document types, ADR-064; 1.7.0: claim links, ADR-065;
 # 1.8.0: claim arguments, ADR-068; 1.9.0: award facts with credited images, ADR-067;
 # 1.10.0: uncertain persons, ADR-070; 1.11.0: nickname name type; 1.12.0: claim kind,
-# depends_on and accepted, event kind, claim text markup).
+# depends_on and accepted, event kind, claim text markup; 1.13.0: inline document references).
 
 REQUIRED_FILES = ("persons.json", "families.json", "media.json")
 OPTIONAL_FILES = ("documents.json", "evidence.json", "narratives.json", "awards.json")
@@ -270,6 +270,37 @@ def _day_issues(data: dict[str, Any]) -> list[Issue]:
     return issues
 
 
+def _inline_document_issues(
+    narrative: dict[str, Any], index: int, documents: dict[str, str]
+) -> Iterator[Issue]:
+    if narrative.get("kind", "finding") != "finding":
+        yield Issue(
+            "narratives.json",
+            "inline document references are supported on findings only",
+            narrative["id"],
+            f"/{index}/inline_documents",
+        )
+    for lang, text in narrative["text"].items():
+        path = f"/{index}/text/{lang}"
+        citations = DOCUMENT_REFERENCE.findall(text)
+        if DOCUMENT_MARKER.search(DOCUMENT_REFERENCE.sub("[citation]", text)):
+            yield Issue(
+                "narratives.json", "invalid inline document reference", narrative["id"], path
+            )
+        for label, doc in citations:
+            if not label.strip():
+                problem = "invalid inline document reference: empty label"
+            elif doc not in documents:
+                problem = f"unknown inline document {doc}"
+            elif doc not in narrative["documents"]:
+                problem = f"inline document {doc} is not listed in documents"
+            elif narrative["visibility"] == "public" and documents[doc] == "family":
+                problem = f"a public finding cites family-only document {doc}"
+            else:
+                continue
+            yield Issue("narratives.json", problem, narrative["id"], path)
+
+
 def _semantic_issues(data: dict[str, Any]) -> list[Issue]:
     issues: list[Issue] = []
     manifest = data["manifest.json"]
@@ -377,6 +408,7 @@ def _semantic_issues(data: dict[str, Any]) -> list[Issue]:
         if c["id"] in depends:
             message = "a claim cannot depend on itself"
             issues.append(Issue("evidence.json", message, c["id"], f"/{i}/depends_on"))
+    document_visibility = {d["id"]: d["visibility"] for d in data["documents.json"]}
     for i, n in enumerate(data["narratives.json"]):
         visibility("narratives.json", n["id"], f"/{i}/visibility", n["visibility"])
         refs("narratives.json", n["id"], f"/{i}/persons", n["persons"], "persons.json", "person")
@@ -390,6 +422,8 @@ def _semantic_issues(data: dict[str, Any]) -> list[Issue]:
         )
         path = f"/{i}/readers"
         refs("narratives.json", n["id"], path, n.get("readers", []), "persons.json", "person")
+        if n.get("inline_documents"):
+            issues.extend(_inline_document_issues(n, i, document_visibility))
     # ADR-044: a public text stands in for a family original on public pages only.
     narratives = {n["id"]: n for n in data["narratives.json"]}
     for i, n in enumerate(data["narratives.json"]):
