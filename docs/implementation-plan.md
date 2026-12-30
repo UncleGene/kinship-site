@@ -50,7 +50,7 @@ citations show only the author's words. Validation stops on a marked document th
 Public documents keep the mark. Documents without the field are unchanged.
 
 The slice covers R-01, R-08, R-12, R-17 and R-22. See ADR-072 in the [design
-decisions](decisions.md). Next step: release it, so that bundle producers can use the field.
+decisions](decisions.md). Released in v1.27.0.
 
 ## Later possibilities
 
