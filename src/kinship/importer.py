@@ -39,6 +39,7 @@ CONFIG_FILE = "config"
 # definitions the config shares with the bundle contract: (config def, bundle file def, field)
 FROM_BUNDLE = (
     ("documentType", "documents", "type"),
+    ("documentRelevance", "documents", "relevance"),
     ("claimStatus", "evidence", "status"),
     ("narrativeKind", "narratives", "kind"),
 )
@@ -664,7 +665,7 @@ def _documents(
             rec["date"] = date
         if d.get("place"):
             rec["place"] = {"text": d["place"]}
-        for key in ("research", "type"):
+        for key in ("research", "type", "relevance"):
             if d.get(key):
                 rec[key] = d[key]
         principals = [

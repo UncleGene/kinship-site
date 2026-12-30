@@ -211,5 +211,7 @@
     "child_spouse": {"m": ["son-in-law", "son-in-law"], "f": ["daughter-in-law", "daughter-in-law"], "n": ["child-in-law", "child-in-law"]}
   },
   "certainty": {"lead": "research lead", "candidate": "possible relative", "unresolved": "kinship unclear"},
-  "certainty_notice": {"lead": "A research lead: this record may concern the family, but no link to it is shown.", "candidate": "A possible relative: the kinship is proposed, not proven.", "unresolved": "Kinship unclear: how this person is related to the family is still open."}
+  "certainty_notice": {"lead": "A research lead: this record may concern the family, but no link to it is shown.", "candidate": "A possible relative: the kinship is proposed, not proven.", "unresolved": "Kinship unclear: how this person is related to the family is still open."},
+  "relevance": {"rejected": "rejected match", "unproven": "link unproven", "background": "background"},
+  "relevance_notice": {"rejected": "This document was examined and found not to be about the family.", "unproven": "Whether this document is about the family is still open: the link is neither proven nor ruled out.", "background": "This document gives context for a relative's life but does not name them."}
 }

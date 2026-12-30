@@ -51,6 +51,23 @@ list entry takes more authoring effort and keeps old prose and the existing visi
 intact. Cover both audiences and translations in the build tests and document the markup in the
 bundle guide and the importer configuration schema.
 
+### ADR-072 — Mark documents not shown to be about the family
+
+Accepted 2026-12-30. The research keeps some records it examined and rejected, some whose link to
+the family is still open, and some that only give context. Their pages link no person, which a
+reader took for an error. Contract 1.14.0 adds an optional document field, `relevance`: `rejected`,
+`unproven` or `background`. The site states it under the title and labels the document in lists,
+search results, citations and printed reports, in the same style as an uncertain person's mark. An
+inline citation (ADR-071) shows only the author's words, so the author states the doubt in the
+sentence.
+
+The field is allowed only on a document with no persons: a page must not say both that a record is
+not shown to be about the family and that it mentions a relative. This can be relaxed later without
+breaking bundles. The public model keeps the mark, so a published document never loses it;
+visibility rules are unchanged. A prefix in the title would need no new field, but it would be
+repeated by every producer and language, and would sort the documents by the mark. Inferring the
+mark from an empty person list would label documents whose people are not yet identified.
+
 ## Run release checks on invented data
 
 CI runs on synthetic bundles and uses no deployment credentials. It verifies that the installed

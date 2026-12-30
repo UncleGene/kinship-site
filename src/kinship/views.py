@@ -223,6 +223,11 @@ class Lang:
             return self.text(doc["title"])
         return Localized(self.ui["document_n"].format(doc["id"]), self.lang)
 
+    def relevance_label(self, doc: dict[str, Any]) -> str | None:
+        """The label of a document not shown to be about the family, wherever it is listed,
+        found or cited (ADR-072)."""
+        return self.ui["relevance"][doc["relevance"]] if "relevance" in doc else None
+
     def photo_title(self, item: dict[str, Any]) -> Localized:
         if "title" in item:
             return self.text(item["title"])
@@ -246,6 +251,7 @@ class Lang:
             "href": self.url(f"/document/{doc['id']}/"),
             "thumb": self.thumb(first) if first else None,
             "new": doc.get("research") == "new",  # family area only: the public model drops it
+            "relevance": self.relevance_label(doc),
         }
 
     def photo_link(self, sha: str) -> dict[str, Any]:
@@ -770,9 +776,11 @@ class Lang:
             words = [*doc.get("title", {}).values(), doc.get("archive_ref", "")]
             words += list(doc.get("transcription", {}).values())
             kind = "f" if doc.get("type") in PHOTO_TYPES else "d"  # with the photos (ADR-064)
-            entries.append(
-                self._entry(self.document_title(doc).text, f"/document/{doc['id']}/", words, kind)
-            )
+            title = self.document_title(doc).text
+            entry = self._entry(title, f"/document/{doc['id']}/", words, kind)
+            if "relevance" in doc:  # a result carries the document's mark (ADR-072)
+                entry["q"] = self.relevance_label(doc)
+            entries.append(entry)
         for sha in self.area.photos:
             item = self.area.media[sha]
             words = [*item.get("title", {}).values(), *item.get("caption", {}).values()]
@@ -1156,8 +1164,16 @@ def document_view(view: Lang, doc: dict[str, Any]) -> dict[str, Any]:
             for i, crop in enumerate(crops, 1)
         ]
         pages.append(page)
+    relevance = doc.get("relevance")
     return {
         "title": title,
+        # stated under the title before anything else on the page (ADR-072)
+        "relevance": {
+            "label": view.relevance_label(doc),
+            "notice": view.ui["relevance_notice"][relevance],
+        }
+        if relevance
+        else None,
         "date": format_date(doc["date"], view.lang) if "date" in doc else None,
         "place": format_place(doc["place"], view.lang, view.order) if "place" in doc else None,
         "archive_ref": doc.get("archive_ref"),

@@ -41,6 +41,17 @@ as before and that excerpts and print reports contain readable labels.
 The slice covers bundle validation, GEDCOM import, finding rendering and privacy regression tests
 under R-01, R-03, R-06, R-08, R-12, R-17 and R-22. See ADR-071 in the [design decisions](decisions.md).
 
+## Implemented — Marks on documents not shown to be about the family
+
+Bundle contract 1.14.0 and GEDCOM import settings 1.6.0 add an optional `relevance` on documents:
+`rejected`, `unproven` or `background`. The document page states it under the title, and lists,
+search results, citations and printed reports carry a short label in the site language. Inline
+citations show only the author's words. Validation stops on a marked document that links a person.
+Public documents keep the mark. Documents without the field are unchanged.
+
+The slice covers R-01, R-08, R-12, R-17 and R-22. See ADR-072 in the [design
+decisions](decisions.md). Next step: release it, so that bundle producers can use the field.
+
 ## Later possibilities
 
 Feedback from invited relatives and additional hosting adapters each need an explicit scope and

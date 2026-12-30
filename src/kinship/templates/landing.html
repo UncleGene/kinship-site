@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import t, member, search_box, narrative_prose with context %}
+{% from "macros.html" import t, member, relevance_tag, search_box, narrative_prose with context %}
 {% block title %}{{ page.title.text }}{% endblock %}
 {% block main %}
 <h1>{{ t(page.title) }}</h1>
@@ -67,7 +67,7 @@
 <h2>{{ ui.photos_and_documents }}</h2>
 {% if page.photos %}
 <ul class="cards">
-{% for p in page.photos %}<li><a href="{{ p.href }}"><img src="{{ p.thumb }}" alt="" loading="lazy"><span>{{ t(p.name) }}</span></a></li>
+{% for p in page.photos %}<li><a href="{{ p.href }}"><img src="{{ p.thumb }}" alt="" loading="lazy"><span>{{ t(p.name) }}{{ relevance_tag(p) }}</span></a></li>
 {% endfor %}
 </ul>
 {% endif %}

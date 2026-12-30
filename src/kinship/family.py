@@ -112,7 +112,12 @@ def _evidence(view: Lang, claim: dict[str, Any], previews: dict[str, str]) -> li
         doc = view.area.documents.get(d)
         if doc is None:
             continue
-        item = {"name": view.document_title(doc), "ref": doc.get("archive_ref"), "text": None}
+        item = {
+            "name": view.document_title(doc),
+            "relevance": view.relevance_label(doc),
+            "ref": doc.get("archive_ref"),
+            "text": None,
+        }
         if doc.get("transcription"):
             found.append({**item, "text": view.text(doc["transcription"])})
         elif doc["media"]:

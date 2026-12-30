@@ -3,6 +3,8 @@
 {% block title %}{{ doc.title.text }} · {{ site_title.text }}{% endblock %}
 {% block main %}
 <h1>{{ t(doc.title) }}</h1>
+{% if doc.relevance %}<div class="uncertain-notice" role="note"><p><span class="tag tag-uncertain">{{ doc.relevance.label }}</span> {{ doc.relevance.notice }}</p></div>
+{% endif %}
 {% if doc.date or doc.place or doc.archive_ref %}
 <p class="sub">{% if doc.date %}{{ doc.date }}{% endif %}{% if doc.date and (doc.place or doc.archive_ref) %} · {% endif %}{% if doc.place %}{{ t(doc.place[0]) }}{% if doc.place[1] %} ({{ ui.now }} {{ t(doc.place[1]) }}){% endif %}{% endif %}{% if doc.place and doc.archive_ref %} · {% endif %}{% if doc.archive_ref %}<span class="ref">{{ doc.archive_ref }}</span>{% endif %}</p>
 {% endif %}
