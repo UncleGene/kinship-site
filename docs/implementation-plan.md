@@ -68,7 +68,7 @@ details open over the tree. Person, branch and home pages lead to the tree with 
 in the pinned bar where there is one; the tree's own bar always leads back to the page of the person
 in the centre.
 The slice covers R-03, R-04, R-12, R-15 and R-19. See ADR-073 in the [design
-decisions](decisions.md). Not yet released.
+decisions](decisions.md). Released in v1.28.0.
 
 ## Later possibilities
 
