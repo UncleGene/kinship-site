@@ -68,6 +68,28 @@ visibility rules are unchanged. A prefix in the title would need no new field, b
 repeated by every producer and language, and would sort the documents by the mark. Inferring the
 mark from an empty person list would label documents whose people are not yet identified.
 
+### ADR-073 — Give each part one interactive tree page
+
+Accepted 2026-12-31. The tree on a person page is fixed: it folds distant relatives into lists and
+cannot be explored. Each part gets a page at `/tree/` with three views of the same data: the family
+around a person, a sideways pedigree, and a fan chart of ancestors. Person pages keep their own tree,
+which works without JavaScript and sits beside the findings, and link to the interactive one.
+Replacing it would have crowded the findings panel and made relatives depend on a script.
+
+The build writes one data file per language from that part’s records, and the leak scanner reads it
+like the search index. In the public file a private relative has only a placeholder name: no ID, sex
+or dates. Placeholders come last among partners and children, in the order of their opaque IDs,
+because a place in birth order or in the father’s position would reveal what the name withholds.
+The public tree starts from a parent of the first research root, or without one from the person
+with most relatives, and never says why. A card’s portrait is a photo of that person alone, a
+close-up cut from a larger photo first. Who is alone is decided before hidden people are filtered
+out: afterwards a photo of two would pass for a portrait and put a private face under a public name.
+People nobody has identified in a photo cannot be counted. The address keeps the person the tree is drawn around after the `#`, which browsers do not send to the server.
+
+The script has no dependencies. A charting library would bring a second one for drawing and would
+still need its own layout for siblings on both sides, so the layouts are our own, tested on a
+large invented family for overlapping cards.
+
 ## Run release checks on invented data
 
 CI runs on synthetic bundles and uses no deployment credentials. It verifies that the installed

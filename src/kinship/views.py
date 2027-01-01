@@ -85,6 +85,12 @@ class Area:
     links: dict[str, frozenset[str]] = field(default_factory=dict)
     branches: tuple[Branch, ...] = ()  # research roots' branches in this part (ADR-046)
     awards: dict[str, dict[str, Any]] = field(default_factory=dict)  # by id (ADR-067)
+    solo: dict[str, str] = field(default_factory=dict)  # photos of one person alone (ADR-073)
+
+    @property
+    def has_tree(self) -> bool:
+        """Whether this part has an interactive tree: people and families (ADR-073)."""
+        return bool(self.persons and self.households)
 
     @property
     def has_findings(self) -> bool:
@@ -799,6 +805,8 @@ class Lang:
             {"label": self.ui["surnames"], "href": self.url("/surnames/")},
             {"label": self.ui["search"], "href": self.url("/search/")},
         ]
+        if self.area.has_tree:
+            links.append({"label": self.ui["family_tree"], "href": self.url("/tree/")})
         if self.area.records:
             links.append({"label": self.ui["documents"], "href": self.url("/documents/")})
         if self.area.photos or self.area.pictured:

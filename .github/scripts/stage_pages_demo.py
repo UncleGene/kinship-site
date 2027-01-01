@@ -40,6 +40,13 @@ def stage_demo(site: Path, artifact: Path, base_path: str) -> None:
     for entry in entries:
         entry["u"] = rebase(entry["u"])
     index.write_text(json.dumps(entries, ensure_ascii=False) + "\n", encoding="utf-8")
+    for tree in artifact.glob("**/tree/data.json"):  # one per language
+        data = json.loads(tree.read_text(encoding="utf-8"))
+        for person in data["people"]:
+            for key in ("u", "i"):  # their page and portrait; a placeholder has neither
+                if key in person:
+                    person[key] = rebase(person[key])
+        tree.write_text(json.dumps(data, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

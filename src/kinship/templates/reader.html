@@ -18,7 +18,7 @@
 {%- endmacro %}
 {% macro reader_tree(r) -%}
 <h2 id="diagram">{{ ui.family_tree }}</h2>
-{% if r.report %}<p class="small"><a href="{{ r.report }}">{{ ui.report_link }}</a></p>{% endif %}
+{% if r.tree or r.report %}<p class="small">{% if r.tree %}<a href="{{ r.tree }}">{{ ui.open_tree }}</a>{% endif %}{% if r.tree and r.report %} · {% endif %}{% if r.report %}<a href="{{ r.report }}">{{ ui.report_link }}</a>{% endif %}</p>{% endif %}
 <div class="reader">
 <div class="hourglass" id="tree" tabindex="0" role="region" aria-labelledby="diagram">
 {{ hourglass(r.hourglass) }}

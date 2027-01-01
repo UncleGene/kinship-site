@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ ui.family_tree }} · {{ site_title.text }}{% endblock %}
+{# The interactive tree (ADR-073). static/tree.js draws it from data.json; without the
+   script the surname index leads to the same people. #}
+{% block main %}
+<h1 class="visually-hidden">{{ ui.family_tree }}</h1>
+<noscript><p>{{ ui.tree.needs_js }} <a href="{{ surnames_url }}">{{ ui.surnames }}</a></p></noscript>
+<div class="tree-app" id="tree-app" data-index="{{ data_url }}" hidden>
+<div class="tree-bar">
+<div class="tree-views" role="group" aria-label="{{ ui.tree.view }}">
+<button type="button" data-view="family" aria-pressed="true">{{ ui.tree.family }}</button>
+<button type="button" data-view="pedigree" aria-pressed="false">{{ ui.tree.pedigree }}</button>
+<button type="button" data-view="fan" aria-pressed="false">{{ ui.tree.fan }}</button>
+</div>
+<span class="small" id="tree-count"></span>
+<div class="tree-find"><input type="search" id="tree-query" aria-label="{{ ui.tree.find }}" placeholder="{{ ui.tree.find }}" autocomplete="off"><div class="tree-hits" id="tree-hits" hidden></div><span class="visually-hidden" id="tree-found" role="status"></span></div>
+</div>
+<div class="tree-stage" id="tree-stage" role="group" tabindex="0" aria-label="{{ ui.family_tree }}" aria-describedby="tree-help">
+<div class="tree-world" id="tree-world"></div>
+<section class="tree-panel" id="tree-panel" aria-label="{{ ui.tree.chosen }}" aria-live="polite" hidden></section>
+<div class="tree-controls">
+<button type="button" id="tree-in" aria-label="{{ ui.tree.zoom_in }}" title="{{ ui.tree.zoom_in }}">+</button>
+<button type="button" id="tree-out" aria-label="{{ ui.tree.zoom_out }}" title="{{ ui.tree.zoom_out }}">−</button>
+<button type="button" id="tree-fit" aria-label="{{ ui.tree.fit }}" title="{{ ui.tree.fit }}">⤢</button>
+<button type="button" id="tree-home" aria-label="{{ ui.tree.home }}" title="{{ ui.tree.home }}">⌂</button>
+</div>
+</div>
+<p class="visually-hidden" id="tree-help">{{ ui.tree.help }}</p>
+</div>
+<p id="tree-failed" role="alert" hidden>{{ ui.tree.failed }}</p>
+<script src="{{ script_url }}"></script>
+{% endblock %}

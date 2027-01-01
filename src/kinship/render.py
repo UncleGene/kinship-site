@@ -13,6 +13,7 @@ from kinship import icon
 from kinship.kinship import Graph
 from kinship.public import PublicSite
 from kinship.reader import branch_view, keyed, reader_view
+from kinship.tree import tree_pages
 from kinship.views import Area, Household, Lang, Writer
 
 
@@ -46,6 +47,7 @@ def render_public(
         links=site.links,
         branches=site.branches,
         awards={a["id"]: a for a in site.awards},
+        solo=site.solo,
         # only what was published for the public part; a shown file without one stops the build
         media_urls={
             m["sha256"]: media_urls[m["sha256"]] for m in site.media if m["sha256"] in media_urls
@@ -67,6 +69,7 @@ def render_public(
         return reader_view(view, pid, graph, site.narratives)[1]
 
     writer.person_pages(reader)
+    tree_pages(writer, graph)
 
     writer.award_pages()
     writer.media_pages()

@@ -12,7 +12,7 @@ from typing import Any
 
 from kinship.fmt import Localized
 from kinship.kinship import Graph
-from kinship.public import record_links, research_branches
+from kinship.public import record_links, research_branches, solo_photos
 from kinship.reader import (
     TREE_CHANGES,
     Diagram,
@@ -24,6 +24,7 @@ from kinship.reader import (
     reader_view,
     written_for,
 )
+from kinship.tree import tree_pages
 from kinship.validate import Bundle, Site
 from kinship.views import (
     Area,
@@ -257,6 +258,7 @@ def render_family(
         media_sizes=sizes or {},
         branches=tuple(research_branches(bundle)),
         awards={a["id"]: a for a in bundle.awards},
+        solo=solo_photos(bundle.media),
     )
     writer = Writer(area, root, confine=root / PREFIX.strip("/"))
     graph = Graph(keyed(area.households))
@@ -284,6 +286,7 @@ def render_family(
         return {**page, "report": view.url(f"/person/{pid}/report/")}
 
     writer.person_pages(reader)
+    tree_pages(writer, graph)
 
     writer.award_pages()
     writer.media_pages()

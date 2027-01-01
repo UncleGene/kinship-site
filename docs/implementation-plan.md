@@ -52,6 +52,17 @@ Public documents keep the mark. Documents without the field are unchanged.
 The slice covers R-01, R-08, R-12, R-17 and R-22. See ADR-072 in the [design
 decisions](decisions.md). Released in v1.27.0.
 
+## Implemented — Interactive family tree
+
+Each part of the site has a full-window tree at `/tree/`, in every language: a family view with
+ancestors, siblings, partners and descendants, a pedigree, and a fan chart of up to six generations.
+Readers drag and zoom, unfold branches, search for a person and redraw the tree around them. Person
+and branch pages link to it. The bundle contract and import settings are unchanged.
+
+Half-siblings are listed in the side panel and drawn once the tree is centred on the shared parent.
+The slice covers R-03, R-04, R-12, R-15 and R-19. See ADR-073 in the [design
+decisions](decisions.md). Not yet released.
+
 ## Later possibilities
 
 Feedback from invited relatives and additional hosting adapters each need an explicit scope and

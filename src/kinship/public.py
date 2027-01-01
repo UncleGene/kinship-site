@@ -14,6 +14,7 @@ import hmac
 import json
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -242,6 +243,7 @@ class PublicSite:
     links: dict[str, frozenset[str]] = field(default_factory=dict)
     # research roots' branches over the whole family graph, public persons only (ADR-046)
     branches: tuple[Branch, ...] = ()
+    solo: dict[str, str] = field(default_factory=dict)  # of `solo_photos`, what is public
 
     @property
     def placeholder_ids(self) -> frozenset[str]:
@@ -251,6 +253,20 @@ class PublicSite:
             for m in f.partners + f.children
             if isinstance(m, Placeholder)
         )
+
+
+def solo_photos(media: Iterable[dict[str, Any]]) -> dict[str, str]:
+    """Photos of one person alone, sha256 -> person ID, close-ups cut from a larger photo
+    first (ADR-073). Call it with the whole bundle's media: once hidden people are filtered
+    out of a photo, one of two people looks alone. A photo with crops is never one itself."""
+    photos = [m for m in media if m.get("kind") == "photo"]
+    cut = {m["crop_of"] for m in photos if "crop_of" in m}
+    found = {}
+    for m in sorted(photos, key=lambda m: "crop_of" not in m):
+        people = {d["person_id"] for d in m.get("depicted", [])}
+        if len(people) == 1 and m["sha256"] not in cut:
+            found[m["sha256"]] = people.pop()
+    return found
 
 
 def _bundle_key(bundle: Bundle) -> bytes:
@@ -579,4 +595,9 @@ def make_public(bundle: Bundle) -> PublicSite:
             {f.id for f in families},
             _public_links(bundle, public_ids),
         ),
+        solo={
+            sha: pid
+            for sha, pid in solo_photos(bundle.media).items()
+            if sha in {m["sha256"] for m in media} and pid in public_ids
+        },
     )

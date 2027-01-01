@@ -89,6 +89,10 @@ def test_theme_tokens_meet_wcag_aa_contrast(theme):
         assert contrast(t[text], t["bg"]) >= 4.5, text  # 1.4.3 text
     for text, surface in (("fg", "card"), ("muted", "card"), ("link", "card"), ("fg", "soft")):
         assert contrast(t[text], t[surface]) >= 4.5, (text, surface)  # cards and badges
+    for surface in ("lina", "linb", "linc", "lind"):  # the fan chart's family lines
+        assert contrast(t["fg"], t[surface]) >= 4.5, surface
+    for ui in ("male", "female"):  # the edge of a tree card
+        assert contrast(t[ui], t["card"]) >= 3, ui
     for ui in ("line", "focus"):
         assert contrast(t[ui], t["bg"]) >= 3, ui  # 1.4.11 non-text
 

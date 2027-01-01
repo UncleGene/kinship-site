@@ -519,6 +519,14 @@ def keyed(households: Iterable[Household]) -> tuple[Household, ...]:
     )
 
 
+def tree_link(view: Lang, pid: str) -> str | None:
+    """The interactive tree drawn around this person (ADR-073); None when this part has no
+    tree or no family record names them."""
+    if any(pid in (*h.partners, *h.children) for h in view.area.households):
+        return f"{view.url('/tree/')}#{pid}"
+    return None
+
+
 def reader_view(
     view: Lang, pid: str, graph: Graph, narratives: Iterable[dict[str, Any]]
 ) -> tuple[Diagram, dict[str, Any]]:
@@ -537,6 +545,7 @@ def reader_view(
         # (ADR-056, ADR-071); letters remain on the person page below the bio (ADR-071)
         "overview": [narrative_view(view, n) for n in written["letter"]],
         "report": None,
+        "tree": tree_link(view, pid),
         "open": [pid],  # the panel opens on them, marked or not (ADR-058)
     }
 
@@ -561,5 +570,6 @@ def branch_view(view: Lang, branch: Branch, graph: Graph) -> dict[str, Any] | No
         "marked": diagram.summary(),
         "details": diagram.details(),
         "report": None,
+        "tree": tree_link(view, next(iter(branch.parents), centre)),
         "open": list(branch.parents),  # the panel opens on the marked parents
     }

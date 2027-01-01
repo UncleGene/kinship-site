@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -66,7 +67,10 @@ def test_every_internal_link_resolves(tmp_path):
             path, _, fragment = href.partition("#")
             exists = path in pages or (site / path.lstrip("/")).is_file()
             assert exists, f"{url} links to missing {href}"
-            if fragment:  # a section link must land on an element with that id
+            if fragment and path.endswith("/tree/"):  # names a person in the tree's data
+                data = json.loads((site / path.strip("/") / "data.json").read_text("utf-8"))
+                assert fragment in {p.get("id") for p in data["people"]}, f"{url}: {href}"
+            elif fragment:  # a section link must land on an element with that id
                 assert f'id="{fragment}"' in pages[path], f"{url} links to missing {href}"
 
 
