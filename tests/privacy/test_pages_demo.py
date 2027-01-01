@@ -61,6 +61,8 @@ def test_pages_artifact_keeps_only_public_sample_urls(tmp_path):
     assert any(entry["u"] == "/kinship-site/person/I9/" for entry in entries)
     assert all(entry["u"].startswith("/kinship-site/") for entry in entries)
     assert not any("Miraveld" in entry["t"] for entry in entries)
+    russian = json.loads((artifact / "ru" / "search" / "index.json").read_text())
+    assert russian and all(entry["u"].startswith("/kinship-site/ru/") for entry in russian)
     for tree in ("tree", "ru/tree"):
         people = json.loads((artifact / tree / "data.json").read_text())["people"]
         urls = [p[key] for p in people for key in ("u", "i") if key in p]

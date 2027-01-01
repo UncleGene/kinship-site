@@ -55,6 +55,96 @@ def family(key: str, partners: list[str], children: list[str], married: int | No
     return entry
 
 
+# The wider family, for the interactive tree: six generations, second marriages with
+# half-brothers and half-sisters, and a few living relatives.
+RELATIVES = (
+    ("I20", "Grigory Testov", "Григорий Тестов", "male", 1891, 1957),
+    ("I21", "Darya Zoravina", "Дарья Зоравина", "female", 1899, 1981),
+    ("I22", "Nina Lugova", "Нина Лугова", "female", 1924, 2011),
+    ("I23", "Andrei Testov", "Андрей Тестов", "male", 1951, 2019),
+    ("I24", "Pyotr Testov", "Пётр Тестов", "male", 1828, 1899),
+    ("I25", "Marfa Olkhina", "Марфа Ольхина", "female", 1834, 1907),
+    ("I26", "Stepan Testov", "Степан Тестов", "male", 1863, 1929),
+    ("I27", "Ulyana Testova", "Ульяна Тестова", "female", 1867, 1940),
+    ("I28", "Akim Klenov", "Аким Клёнов", "male", 1835, 1901),
+    ("I29", "Fyokla Ryabova", "Фёкла Рябова", "female", 1840, 1915),
+    ("I30", "Timofei Klenov", "Тимофей Клёнов", "male", 1866, 1938),
+    ("I31", "Semyon Zoravin", "Семён Зоравин", "male", 1830, 1896),
+    ("I32", "Agafya Ivova", "Агафья Ивова", "female", 1837, 1911),
+    ("I33", "Luka Zoravin", "Лука Зоравин", "male", 1858, 1920),
+    ("I34", "Trofim Mostov", "Трофим Мостов", "male", 1838, 1909),
+    ("I35", "Zinaida Topoleva", "Зинаида Тополева", "female", 1845, 1919),
+    ("I36", "Yegor Mostov", "Егор Мостов", "male", 1871, 1943),
+    ("I37", "Pelageya Osinina", "Пелагея Осинина", "female", 1865, 1933),
+    ("I38", "Maxim Testov", "Максим Тестов", "male", 1889, 1944),
+    ("I39", "Klavdia Testova", "Клавдия Тестова", "female", 1893, 1970),
+    ("I40", "Foma Kashtanov", "Фома Каштанов", "male", 1864, 1926),
+    ("I41", "Roman Kashtanov", "Роман Каштанов", "male", 1890, 1962),
+    ("I42", "Lidia Vetlina", "Лидия Ветлина", "female", 1894, 1976),
+    ("I43", "Viktor Testov", "Виктор Тестов", "male", 1919, 1988),
+    ("I44", "Galina Testova", "Галина Тестова", "female", 1925, 2004),
+    ("I45", "Alexei Lozin", "Алексей Лозин", "male", 1896, 1958),
+    ("I46", "Boris Lozin", "Борис Лозин", "male", 1921, 1990),
+    ("I47", "Tamara Lozina", "Тамара Лозина", "female", 1927, 2013),
+    ("I48", "Yevdokia Sosnina", "Евдокия Соснина", "female", 1897, 1974),
+    ("I49", "Gleb Zoravin", "Глеб Зоравин", "male", 1923, 1995),
+    ("I50", "Rimma Zoravina", "Римма Зоравина", "female", 1929, 2016),
+    # Nikolai's daughter from a first marriage, and Lev's son from a second
+    ("I51", "Varvara Yelina", "Варвара Елина", "female", 1888, 1910),
+    ("I52", "Olga Testova", "Ольга Тестова", "female", 1909, 1993),
+    ("I53", "Inna Kalinova", "Инна Калинова", "female", 1930, 2015),
+    ("I54", "Denis Testov", "Денис Тестов", "male", 1964, None),
+    ("I55", "Oleg Berezin", "Олег Березин", "male", 1920, 1997),
+    ("I56", "Yulia Berezina", "Юлия Березина", "female", 1947, 2020),
+    ("I57", "Kirill Berezin", "Кирилл Березин", "male", 1950, None),
+    ("I58", "Ksenia Rechnaya", "Ксения Речная", "female", 1954, None),
+    ("I59", "Artyom Testov", "Артём Тестов", "male", 1979, None),
+    ("I60", "Polina Testova", "Полина Тестова", "female", 1983, None),
+)
+# partners, children, year of marriage
+RELATED_FAMILIES = (
+    (("I24", "I25"), ("I1", "I26", "I27"), 1857),
+    (("I28", "I29"), ("I2", "I30"), 1861),
+    (("I31", "I32"), ("I33", "I5"), 1856),
+    (("I34", "I35"), ("I6", "I36"), 1865),
+    (("I26", "I37"), ("I38", "I39"), 1887),
+    (("I40", "I27"), ("I41",), 1888),
+    (("I20", "I42"), ("I43", "I44"), 1917),
+    (("I45", "I4"), ("I46", "I47"), 1920),
+    (("I7", "I48"), ("I49", "I50"), 1922),
+    (("I3", "I51"), ("I52",), 1908),
+    (("I9", "I53"), ("I54",), 1963),
+    (("I55", "I10"), ("I56", "I57"), 1946),
+    (("I23", "I58"), ("I59", "I60"), 1978),
+)
+
+PORTRAITS = {  # person -> year of an illustrated portrait
+    "I2": 1895,
+    "I3": 1925,
+    "I4": 1924,
+    "I5": 1899,
+    "I7": 1930,
+    "I20": 1921,
+    "I22": 1949,
+    "I24": 1880,
+    "I27": 1897,
+    "I42": 1922,
+    "I43": 1950,
+    "I52": 1935,
+}
+
+
+def relatives() -> list[dict]:
+    return [person(*row) for row in RELATIVES]
+
+
+def related_families() -> list[dict]:
+    return [
+        family(f"F{number}", list(partners), list(children), married)
+        for number, (partners, children, married) in enumerate(RELATED_FAMILIES, 6)
+    ]
+
+
 def write_bundle(root: Path) -> None:
     bundle = root / "bundle"
     files = bundle / "files"
@@ -174,12 +264,14 @@ def write_bundle(root: Path) -> None:
             ),
         ),
     ]
+    persons += relatives()
     families = [
-        family("F1", ["I1", "I2"], ["I3", "I4"], 1885),
-        family("F2", ["I5", "I6"], ["I8", "I7"], 1888),
+        family("F1", ["I1", "I2"], ["I3", "I20", "I4"], 1885),
+        family("F2", ["I5", "I6"], ["I8", "I7", "I21"], 1888),
         family("F3", ["I3", "I8"], ["I9", "I10"], 1912),
-        family("F4", ["I9"], ["I11"]),
+        family("F4", ["I9", "I22"], ["I11", "I23"]),
         {**family("F5", ["I11"], ["I12"]), "visibility": "family"},
+        *related_families(),
     ]
 
     photo(
@@ -212,6 +304,15 @@ def write_bundle(root: Path) -> None:
         1946,
         ("I9",),
     )
+    for seed, (key, when) in enumerate(PORTRAITS.items(), 40):
+        sitter = next(p for p in persons if p["id"] == key)
+        english, russian = (f"{n['given']} {n['surname']}" for n in sitter["names"][:2])
+        photo(
+            portrait(((520, sitter["sex"] == "male"),), seed),
+            (f"{english}, portrait", f"{russian}, портрет"),
+            when,
+            (key,),
+        )
     emblem = asset(
         image_bytes(medal()),
         "emblem",
@@ -459,14 +560,14 @@ def write_bundle(root: Path) -> None:
     site = {
         "title": text("The Testov and Zoravin family archive", "Архив семей Тестовых и Зоравиных"),
         "intro": text(
-            "A fictional family archive. Explore the two branches, compare a register scan "
-            "with its transcription, or follow an open research question. Lev Testov’s tree "
-            "shows how a living relative appears to public visitors. The illustrated photos, "
-            "records and people are all invented.",
-            "Вымышленный семейный архив. Посмотрите две ветви, сравните скан записи с "
-            "расшифровкой или проследите открытый исследовательский вопрос. На дереве "
-            "Льва Тестова видно, как обозначен живой родственник в открытой версии. "
-            "Все люди, документы и иллюстрации вымышлены.",
+            "A fictional family archive. Explore the interactive tree of the two branches, "
+            "compare a register scan with its transcription, or follow an open research "
+            "question. Lev Testov’s tree shows how a living relative appears to public "
+            "visitors. The illustrated photos, records and people are all invented.",
+            "Вымышленный семейный архив. Рассмотрите две ветви на интерактивном древе, "
+            "сравните скан записи с расшифровкой или проследите открытый исследовательский "
+            "вопрос. На дереве Льва Тестова видно, как обозначен живой родственник в "
+            "открытой версии. Все люди, документы и иллюстрации вымышлены.",
         ),
     }
     for name, data in records.items():

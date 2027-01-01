@@ -35,11 +35,11 @@ def stage_demo(site: Path, artifact: Path, base_path: str) -> None:
             html,
         )
         page.write_text(html, encoding="utf-8")
-    index = artifact / "search" / "index.json"
-    entries = json.loads(index.read_text(encoding="utf-8"))
-    for entry in entries:
-        entry["u"] = rebase(entry["u"])
-    index.write_text(json.dumps(entries, ensure_ascii=False) + "\n", encoding="utf-8")
+    for index in artifact.glob("**/search/index.json"):  # one per language
+        entries = json.loads(index.read_text(encoding="utf-8"))
+        for entry in entries:
+            entry["u"] = rebase(entry["u"])
+        index.write_text(json.dumps(entries, ensure_ascii=False) + "\n", encoding="utf-8")
     for tree in artifact.glob("**/tree/data.json"):  # one per language
         data = json.loads(tree.read_text(encoding="utf-8"))
         for person in data["people"]:

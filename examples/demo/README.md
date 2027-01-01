@@ -15,9 +15,11 @@ kinship build --bundle "$demo_dir/bundle" --site "$demo_dir/site.json" --out "$d
 kinship serve "$demo_dir/dist"
 ```
 
-On the [local preview](http://127.0.0.1:8000/), compare
-[Lev Testov’s public tree](http://127.0.0.1:8000/person/I9/) with
-[his tree in the family area](http://127.0.0.1:8000/family/person/I9/).
-The public tree shows an anonymous living relative. The family area includes named
+Explore the [interactive tree](http://127.0.0.1:8000/tree/): six generations with second marriages
+and half-siblings. The family area names all 54 people. On the [local
+preview](http://127.0.0.1:8000/), compare [Lev Testov’s public
+tree](http://127.0.0.1:8000/person/I9/) with [his tree in the family
+area](http://127.0.0.1:8000/family/person/I9/).
+The public tree shows anonymous living relatives. The family area includes named
 relatives, a private document, and printable reports. The local family area opens
 without a login.

@@ -4,7 +4,7 @@ Turn a GEDCOM file exported from your family tree software into a family history
 
 ## Try it with a sample tree
 
-Explore the [live Testov and Zoravin family archive](https://unclegene.github.io/kinship-site/). The demo includes two family branches, illustrated portraits, scanned records, and research findings. See how a living relative appears in [Lev Testov’s public tree](https://unclegene.github.io/kinship-site/person/I9/).
+Explore the [live Testov and Zoravin family archive](https://unclegene.github.io/kinship-site/). Its [interactive family tree](https://unclegene.github.io/kinship-site/tree/) lets you move around six generations. The demo includes two family branches, illustrated portraits, scanned records, and research findings. See how a living relative appears in [Lev Testov’s public tree](https://unclegene.github.io/kinship-site/person/I9/).
 
 You’ll need Python 3.12 or newer. Open a terminal in the kinship-site checkout (your local copy of this repository) and install the command-line tool.
 
