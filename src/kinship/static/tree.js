@@ -6,6 +6,11 @@
 const CARD_W = 212, CARD_H = 88, GAP = 18, ROW = 150;
 const ANCESTORS = 3, DESCENDANTS = 2; // generations open at first in the family view
 const FAN_RINGS = [70, 62, 62, 70, 120, 130, 130]; // ring widths, the person first
+const ENOUGH = 45; // cards the tree opens up to by itself
+const BRANCH = 15; // cards a branch the reader opens may unfold further
+const LARGE = 8; // cards a branch must hold to offer folding it away
+const APART = 1000; // how far apart opening branches by itself may push two partners
+const SPREAD = 3 * (CARD_W + GAP); // how much wider a side branch may make the tree by itself
 const DEEPEST = 40; // stops a malformed, circular record
 
 function relations(data) {
@@ -19,10 +24,24 @@ function relations(data) {
   const families = (p) => own.get(p) || [];
   const first = (p) => (birth.get(p) || [{ p: [], c: [] }])[0];
   const parents = (p) => first(p).p;
+  // a person's partners in order, each with their children; a couple with two family
+  // records is one union, and an unrecorded partner is undefined
+  const unions = (p) => {
+    const found = new Map();
+    for (const f of families(p)) {
+      const partner = f.p.find((q) => q !== p);
+      found.set(partner, [...(found.get(partner) || []), ...f.c]);
+    }
+    return [...found].map(([partner, kids]) => ({ partner, kids: unique(kids) }));
+  };
+  const brood = (p) => {
+    const [a, b] = parents(p);
+    return a === undefined ? first(p).c : unions(a).find((u) => u.partner === b).kids;
+  };
   return {
-    families,
     parents,
-    brood: (p) => first(p).c, // the person and their full brothers and sisters, in order
+    brood, // the person and their full brothers and sisters, in order
+    unions,
     children: (p) => unique(families(p).flatMap((f) => f.c)),
     partners: (p) => unique(families(p).flatMap((f) => f.p.filter((q) => q !== p))),
     // everyone sharing a parent, and every recorded parent: for the panel's links
@@ -79,8 +98,7 @@ function descendants(rel, isOpen, person, row, depth, direct, seen) {
   const y = row * ROW;
   const joins = []; // where each family's line to its children starts
   let last = me;
-  for (const family of rel.families(person)) {
-    const partner = family.p.find((q) => q !== person);
+  for (const { partner } of rel.unions(person)) {
     if (partner === undefined) {
       joins.push([CARD_W / 2, y + CARD_H]);
       continue;
@@ -99,8 +117,8 @@ function descendants(rel, isOpen, person, row, depth, direct, seen) {
     const path = new Set(seen).add(person);
     const below = block();
     const heads = [];
-    rel.families(person).forEach((family, i) => {
-      for (const child of family.c) {
+    rel.unions(person).forEach(({ kids }, i) => {
+      for (const child of kids) {
         const kid = descendants(rel, isOpen, child, row + 1, depth + 1, direct, path);
         heads.push([kid.cards[0], i]);
         if (below.cards.length) shift(kid, clearance(below, kid, 1));
@@ -116,6 +134,51 @@ function descendants(rel, isOpen, person, row, depth, direct, seen) {
   }
   b.handles.push({ key, open, count, kind: "children", x: joins[0][0], y: y + CARD_H + 11 });
   return b;
+}
+
+// adds a parent's other partners, on the parent's own side, and the children they had
+// together: the half-brothers and half-sisters of `person`
+function otherPartners(rel, isOpen, parent, person, row, side, open, b) {
+  const brood = rel.brood(person);
+  const spouse = rel.parents(person).find((q) => q !== parent);
+  const families = rel.unions(parent)
+    .filter((u) => u.partner !== spouse)
+    .map((u) => ({ partner: u.partner, kids: u.kids.filter((c) => !brood.includes(c)) }));
+  if (!families.length) return;
+  const key = `others:${parent}`;
+  const shown = isOpen(key, open);
+  const card = b.cards[0], y = row * ROW, edge = side < 0 ? 0 : CARD_W;
+  const people = new Set(families.flatMap((f) => [f.partner, ...f.kids]).filter((p) => p !== undefined));
+  b.handles.push({ key, open: shown, count: people.size, kind: "others", x: card.x + edge, y: y + CARD_H / 2 });
+  if (!shown) return;
+  let last = card;
+  families.forEach(({ partner, kids }, i) => {
+    let join = [card.x + CARD_W / 2, y + CARD_H];
+    if (partner !== undefined) {
+      const next = { person: partner, x: last.x + side * (CARD_W + GAP), row };
+      const from = last.x + edge, to = next.x + CARD_W - edge;
+      b.cards.push(next);
+      b.lines.push([[from, y + CARD_H / 2], [to, y + CARD_H / 2]]);
+      join = [(from + to) / 2, y + CARD_H / 2];
+      last = next;
+    }
+    if (!kids.length) return;
+    const below = block(), heads = [];
+    for (const child of kids) {
+      const kid = descendants(rel, isOpen, child, row + 1, 0, false, new Set());
+      heads.push(kid.cards[0]);
+      if (below.cards.length) shift(kid, clearance(below, kid, 1));
+      merge(below, kid);
+    }
+    shift(below, join[0] - middle(heads.map((c) => c.x + CARD_W / 2)));
+    shift(below, clearance(b, below, side));
+    const turn = y + CARD_H + 20 + i * 7;
+    for (const head of heads) {
+      const to = head.x + CARD_W / 2;
+      b.lines.push([[...join], [join[0], turn], [to, turn], [to, y + ROW]]);
+    }
+    merge(b, below);
+  });
 }
 
 // adds a person's brothers and sisters and their ancestors to the block that holds them;
@@ -160,7 +223,9 @@ function ancestors(rel, isOpen, person, row, depth, side, b) {
   const above = parents.map((parent, i) => {
     const to = i ? 1 : -1;
     const card = { person: parent, x: 0, row: row - 1 };
-    const part = ancestors(rel, isOpen, parent, row - 1, depth + 1, to, block([card]));
+    const part = block([card]);
+    otherPartners(rel, isOpen, parent, person, row - 1, to, depth === 0, part);
+    ancestors(rel, isOpen, parent, row - 1, depth + 1, to, part);
     const x = parents.length === 1 ? centre - CARD_W / 2 : centre + (i ? GAP : -GAP - CARD_W);
     shift(part, x);
     shift(part, clearance(b, part, to));
@@ -219,6 +284,69 @@ function pedigreeView(rel, person, isOpen) {
   return b;
 }
 
+// the lines between two partners
+const couples = (b) => b.lines.filter((l) => l.length === 2 && l[0][1] === l[1][1]);
+const widest = (b) => Math.max(0, ...couples(b).map(([[x0], [x1]]) => Math.abs(x1 - x0)));
+
+// how many cards stand on those lines: cousins can push a couple apart
+function between(b) {
+  return couples(b).reduce((n, [[x0, y], [x1]]) => n + b.cards.filter((c) => {
+    const inside = Math.min(x0, x1) < c.x + CARD_W - 1 && Math.max(x0, x1) > c.x + 1;
+    return inside && Math.abs(c.row * ROW + CARD_H / 2 - y) < CARD_H / 2;
+  }).length, 0);
+}
+
+const width = (b) => {
+  const xs = b.cards.map((c) => c.x);
+  return Math.max(...xs) - Math.min(...xs) + CARD_W;
+};
+
+// Opens closed folds, nearest the centre and smallest first, while the tree stays within
+// `limit` cards and couples stay together. Brothers, sisters and other partners open with
+// everyone below them or not at all, and only when they add little width: a long row with
+// nothing under it says less than it costs. Returns the keys opened.
+function unfold(lay, isOpen, limit, skip = new Set()) {
+  let opened = new Set(), b = lay(isOpen);
+  const refused = new Set(skip);
+  const parted = between(b), apart = Math.max(APART, widest(b));
+  for (;;) {
+    const next = b.handles
+      .filter((h) => !h.open && !refused.has(h.key))
+      .sort((p, q) => Math.abs(p.y) - Math.abs(q.y) || p.count - q.count)[0];
+    if (!next) return opened;
+    const before = new Set(b.handles.map((h) => h.key));
+    const keys = new Set(opened).add(next.key);
+    const now = (key, otherwise) => keys.has(key) || isOpen(key, otherwise);
+    let tried = lay(now), inside = [];
+    const aside = next.kind !== "parents";
+    do { // the folds that have just appeared below
+      for (const h of inside) keys.add(h.key);
+      if (inside.length) tried = lay(now);
+      inside = aside ? tried.handles.filter((h) => !h.open && h.kind === "children" && !before.has(h.key) && !skip.has(h.key)) : [];
+    } while (inside.length && tried.cards.length <= limit);
+    const spreads = aside && width(tried) - width(b) > SPREAD;
+    if (tried.cards.length > limit || spreads || between(tried) > parted || widest(tried) > apart) {
+      refused.add(next.key);
+    } else {
+      opened = keys;
+      b = tried;
+    }
+  }
+}
+
+// The handles worth showing: every closed fold; an open one when the reader opened it or,
+// on a tree too large to show whole, when folding it away would hide much.
+function usefulHandles(lay, isOpen, byReader) {
+  const { cards, handles } = lay(isOpen);
+  const whole = handles.every((h) => h.open) && cards.length <= ENOUGH;
+  return handles.filter((h) => {
+    if (!h.open || byReader.has(h.key)) return true;
+    if (whole) return false;
+    const without = lay((key, otherwise) => key !== h.key && isOpen(key, otherwise));
+    return cards.length - without.cards.length >= LARGE;
+  });
+}
+
 // ancestors only, one ring per generation; an unknown ancestor leaves an empty place
 function fanView(rel, person) {
   const rings = [[person]];
@@ -251,10 +379,47 @@ function fanView(rel, person) {
 // --- Drawing ------------------------------------------------------------------------------
 
 const escape = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const cut = (text, width, size) => {
-  const most = Math.max(2, Math.floor(width / size));
-  return text.length > most ? `${text.slice(0, most - 1)}…` : text;
-};
+// how wide a text is at FAN_TYPE pixels, measured where the browser can
+const FAN_TYPE = 12;
+let pen;
+function measured(text) {
+  if (pen === undefined) {
+    pen = typeof CanvasRenderingContext2D === "undefined" ? null : document.createElement("canvas").getContext("2d");
+    if (pen) pen.font = `${FAN_TYPE}px ${getComputedStyle(document.body).fontFamily}`;
+  }
+  return pen ? pen.measureText(text).width : text.length * 7.5;
+}
+
+// every way to lay the words out on `n` lines, in order
+function splits(words, n) {
+  if (n === 1) return [[words.join(" ")]];
+  const found = [];
+  for (let k = 1; k <= words.length - n + 1; k++) {
+    for (const rest of splits(words.slice(k), n - 1)) found.push([words.slice(0, k).join(" "), ...rest]);
+  }
+  return found;
+}
+
+// A name and its years in a place of the fan: up to three lines for the name, in the largest
+// type that fits. A name is never cut; years too small to read beside it are left out.
+// lengthAt(k, n, size): the room for line k of n
+function fitted(name, years, height, lengthAt) {
+  const words = name.split(/\s+/);
+  const best = (extra) => {
+    let most = { size: 0, lines: [] };
+    for (let n = 1; n <= Math.min(3, words.length); n++) {
+      for (const split of splits(words, n)) {
+        const lines = [...split, ...extra];
+        let size = Math.min(FAN_TYPE, height / (lines.length * 1.2));
+        size = Math.min(...lines.map((t, k) => (lengthAt(k, lines.length, size) / measured(t)) * FAN_TYPE), size);
+        if (size > most.size + 0.01) most = { size, lines };
+      }
+    }
+    return most;
+  };
+  const full = best(years ? [years] : []);
+  return full.size < 7 && years ? best([]) : full;
+}
 
 // a line with its corners rounded
 function pathOf(points) {
@@ -285,7 +450,7 @@ function cardHtml(c, p, root, labels) {
   return `<${tag} class="${classes}" data-person="${c.person}"${p.u ? ` href="${escape(p.u)}" draggable="false" tabindex="-1"` : ""} style="left:${c.x}px;top:${c.y}px">${face}<span class="tree-text"><span class="who">${escape(p.n)}</span>${p.y ? `<span class="years">${escape(p.y)}</span>` : ""}</span>${notes(p, labels).length ? `<span class="tree-tags">${tagsHtml(p, labels)}</span>` : ""}</${tag}>`;
 }
 
-const SIGNS = { children: (n) => `+${n}`, siblings: (n) => `↔${n}`, parents: () => "▲" };
+const SIGNS = { children: (n) => `+${n}`, others: (n) => `+${n}`, siblings: (n) => `↔${n}`, parents: () => "▲" };
 
 function handleHtml(h, people, ui) {
   const person = people[Number(h.key.split(":")[1])];
@@ -293,34 +458,31 @@ function handleHtml(h, people, ui) {
   return `<button type="button" class="tree-handle" data-key="${h.key}" aria-expanded="${h.open}" aria-label="${escape(label)}" title="${escape(ui[h.kind])}" style="left:${h.x}px;top:${h.y}px">${h.open ? "−" : SIGNS[h.kind](h.count)}</button>`;
 }
 
-function fanHtml(fan, people, marks) {
+function fanHtml(fan, people) {
   const at = (r, degrees) => [r * Math.cos((degrees * Math.PI) / 180), r * Math.sin((degrees * Math.PI) / 180)];
+  const straight = ({ size, lines }) => lines.map((t, k) => `<text text-anchor="middle" style="font-size:${size}px" y="${((k - (lines.length - 1) / 2) * 1.2 + 0.35) * size}">${escape(t)}</text>`).join("");
   return fan.places.map(({ person, depth, i, inner, outer, start, end, line }) => {
     const p = people[person];
     if (!depth) {
-      const words = p.n.split(/\s+/).slice(0, 4);
-      return `<g data-person="${person}"><circle class="fan-place is-root" r="${outer}"/>${words.map((w, k) => `<text text-anchor="middle" y="${(k - (words.length - 1) / 2) * 15 + 4}">${escape(w)}</text>`).join("")}</g>`;
+      return `<g data-person="${person}"><circle class="fan-place is-root" r="${outer}"/>${straight(fitted(p.n, "", 80, () => 110))}</g>`;
     }
     const d = `M${at(inner, start)}L${at(outer, start)}A${outer},${outer} 0 0 1 ${at(outer, end)}L${at(inner, end)}A${inner},${inner} 0 0 0 ${at(inner, start)}Z`;
     if (!p) return `<path class="fan-empty" d="${d}"/>`;
-    const years = [p.y, ...notes(p, marks).map(([, label]) => label)].filter(Boolean).join(" · ");
-    const words = p.n.split(/\s+/), half = Math.ceil(words.length / 2);
-    const lines = [words.slice(0, half).join(" "), words.slice(half).join(" "), years].filter(Boolean);
-    let text = "";
-    if (depth < 4) {
+    const middleRing = (inner + outer) / 2, arc = ((end - start) * Math.PI) / 180;
+    let text;
+    if (depth < 4) { // along the ring
+      const radius = (k, n, size) => middleRing + (((n - 1) / 2 - k) * 1.2 - 0.35) * size;
+      const { size, lines } = fitted(p.n, p.y, outer - inner - 8, (k, n, size) => radius(k, n, size) * arc - 12);
       text = lines.map((t, k) => {
-        const r = outer - 22 - k * 15, id = `fan-${depth}-${i}-${k}`;
-        const length = (r * (end - start - 2) * Math.PI) / 180;
-        return `<path id="${id}" class="fan-guide" d="M${at(r, start + 1)}A${r},${r} 0 0 1 ${at(r, end - 1)}"/><text><textPath href="#${id}" startOffset="50%" text-anchor="middle">${escape(cut(t, length, 6.6))}</textPath></text>`;
+        const r = radius(k, lines.length, size), id = `fan-${depth}-${i}-${k}`;
+        return `<path id="${id}" class="fan-guide" d="M${at(r, start)}A${r},${r} 0 0 1 ${at(r, end)}"/><text style="font-size:${size}px"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${escape(t)}</textPath></text>`;
       }).join("");
-    } else {
-      const angle = (start + end) / 2, [x, y] = at((inner + outer) / 2, angle);
-      const room = (inner * (end - start) * Math.PI) / 180; // across the ring: one line or two
-      const shown = room > 28 ? [p.n, years].filter(Boolean) : room > 11 ? [p.n] : [];
+    } else { // across it
+      const angle = (start + end) / 2, [x, y] = at(middleRing, angle);
       const turn = angle < -90 ? angle + 180 : angle;
-      text = `<g transform="translate(${x},${y}) rotate(${turn})">${shown.map((t, k) => `<text text-anchor="middle" y="${(k - (shown.length - 1) / 2) * 14 + 4}">${escape(cut(t, outer - inner - 10, 6.2))}</text>`).join("")}</g>`;
+      text = `<g transform="translate(${x},${y}) rotate(${turn})">${straight(fitted(p.n, p.y, inner * arc - 4, () => outer - inner - 12))}</g>`;
     }
-    return `<g data-person="${person}"><title>${escape(`${p.n} ${years}`)}</title><path class="fan-place fan-line-${line}" d="${d}"/>${text}</g>`;
+    return `<g data-person="${person}"><title>${escape(`${p.n} ${p.y}`.trim())}</title><path class="fan-place fan-line-${line}" d="${d}"/>${text}</g>`;
   }).join("");
 }
 
@@ -333,7 +495,9 @@ function start(app, data) {
   const rel = relations(data);
   const byId = new Map(people.map((p, i) => [p.id, i]).filter(([id]) => id !== undefined));
   const toggled = new Map(); // handle -> open or shut by the reader
-  const isOpen = (key, otherwise) => (toggled.has(key) ? toggled.get(key) : otherwise);
+  let unfolded = new Set(); // handles the tree opened by itself
+  const isOpen = (key, otherwise) => (toggled.has(key) ? toggled.get(key) : unfolded.has(key) || otherwise);
+  const lay = (open) => (view === "family" ? familyView : pedigreeView)(rel, root, open);
   let view = "family", root = data.start, chosen = root, cards = [], fan = null;
   let camera = { x: 0, y: 0, scale: 1 };
 
@@ -341,10 +505,17 @@ function start(app, data) {
     world.classList.toggle("is-moving", Boolean(animate));
     world.style.transform = `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})`;
   }
-  function room() { // the stage beside the panel
+  const phone = () => { // upright or on its side: no room for a panel beside the tree
     const { width, height } = stage.getBoundingClientRect();
-    const left = !panel.hidden && width > 700 ? 300 : 0;
-    return { width, height, left };
+    return width < 640 || height < 360;
+  };
+  function room() { // what the panel leaves of the stage
+    const box = stage.getBoundingClientRect(), { width, height } = box;
+    if (panel.hidden) return { width, height, left: 0 };
+    const over = panel.getBoundingClientRect();
+    return over.width > width * 0.6 // across the bottom, or at the side
+      ? { width, height: over.top - box.top, left: 0 }
+      : { width, height, left: over.right - box.left + 8 };
   }
   function centre(person, animate) {
     const card = cards.find((c) => c.person === person);
@@ -377,15 +548,21 @@ function start(app, data) {
     zoom(by, (width + left) / 2, height / 2, true);
   }
 
+  function redraw() { // a new person or view: start from what fits
+    toggled.clear();
+    unfolded = new Set();
+    if (view !== "fan") unfolded = unfold(lay, isOpen, ENOUGH);
+    draw();
+  }
   function draw() {
     fan = view === "fan" ? fanView(rel, root) : null;
     if (fan) {
       cards = fan.cards;
-      world.innerHTML = `<svg class="fan" width="1" height="1" aria-hidden="true">${fanHtml(fan, people, data.marks)}</svg>`;
+      world.innerHTML = `<svg class="fan" width="1" height="1" aria-hidden="true">${fanHtml(fan, people)}</svg>`;
     } else {
-      const b = (view === "family" ? familyView : pedigreeView)(rel, root, isOpen);
+      const b = lay(isOpen);
       cards = b.cards;
-      world.innerHTML = `<svg width="1" height="1" aria-hidden="true">${b.lines.map((l) => `<path class="tree-line" d="${pathOf(l)}"/>`).join("")}</svg>${cards.map((c) => cardHtml(c, people[c.person], c.person === root, data.marks)).join("")}${b.handles.map((h) => handleHtml(h, people, ui)).join("")}`;
+      world.innerHTML = `<svg width="1" height="1" aria-hidden="true">${b.lines.map((l) => `<path class="tree-line" d="${pathOf(l)}"/>`).join("")}</svg>${cards.map((c) => cardHtml(c, people[c.person], c.person === root, data.marks)).join("")}${usefulHandles(lay, isOpen, toggled).map((h) => handleHtml(h, people, ui)).join("")}`;
     }
     $("count").textContent = ui.count.replace("{shown}", new Set(cards.map((c) => c.person)).size).replace("{all}", people.length);
     for (const button of app.querySelectorAll("[data-view]")) button.setAttribute("aria-pressed", String(button.dataset.view === view));
@@ -393,46 +570,60 @@ function start(app, data) {
       chosen = root;
       showPanel();
     }
+    const back = $("back"), { n, u } = people[root]; // the way to the page of the person in the centre
+    back.hidden = !u;
+    if (u) back.href = u;
+    back.textContent = `← ${n}`;
+    back.title = `${ui.open_page}: ${n}`;
+    back.setAttribute("aria-label", back.title);
     mark();
   }
   function mark() {
     for (const node of world.querySelectorAll("[data-person]")) {
       const on = Number(node.dataset.person) === chosen;
       node.classList.toggle("is-chosen", on);
+      if (on && fan) node.parentNode.append(node); // its outline over its neighbours
       if (node.matches("a")) node.tabIndex = on ? 0 : -1; // one stop for the keyboard
     }
   }
 
-  // on a narrow screen the panel would cover the tree, so it opens for a chosen card only
+  // on a phone the panel would cover the tree, so it opens for a chosen card only
   function showPanel(asked) {
     const p = people[chosen];
     const go = (i) => (people[i].u ? `<li><button type="button" data-go="${i}">${escape(people[i].n)}${people[i].y ? ` <span class="years">${escape(people[i].y)}</span>` : ""}</button></li>` : `<li class="private">${escape(people[i].n)}</li>`);
     const list = (title, ids) => (ids.length ? `<h3>${escape(title)}</h3><ul>${ids.map(go).join("")}</ul>` : "");
     const tags = tagsHtml(p, data.marks);
-    panel.innerHTML = `<button type="button" class="close" aria-label="${escape(ui.close)}">×</button>${p.i ? `<img src="${escape(p.i)}" alt="">` : ""}<h2>${escape(p.n)}</h2>${p.y ? `<p class="small">${escape(p.y)}</p>` : ""}${tags ? `<p>${tags}</p>` : ""}<p class="tree-actions">${p.u && chosen !== root ? `<button type="button" data-root="${chosen}">${escape(ui.from_here)}</button>` : ""}${p.u ? `<a href="${escape(p.u)}">${escape(ui.open_page)}</a>` : ""}</p>${list(ui.parents, rel.allParents(chosen))}${list(ui.partners, rel.partners(chosen))}${list(ui.siblings, rel.siblings(chosen))}${list(ui.children, rel.children(chosen))}`;
-    panel.hidden = !asked && stage.getBoundingClientRect().width < 640;
+    panel.innerHTML = `<button type="button" class="close" aria-label="${escape(ui.close)}">×</button>${p.i ? `<img src="${escape(p.i)}" alt="">` : ""}<h2>${escape(p.n)}</h2>${p.y ? `<p class="small">${escape(p.y)}</p>` : ""}${tags ? `<p>${tags}</p>` : ""}<p class="tree-actions">${p.u && chosen !== root ? `<button type="button" data-root="${chosen}">${escape(ui.from_here)}</button>` : ""}${p.u ? `<a class="go-tree" href="${escape(p.u)}">${escape(ui.open_page)}</a>` : ""}</p>${list(ui.parents, rel.allParents(chosen))}${list(ui.partners, rel.partners(chosen))}${list(ui.siblings, rel.siblings(chosen))}${list(ui.children, rel.children(chosen))}`;
+    panel.hidden = !asked && phone();
     panel.scrollTop = 0;
   }
   function choose(person, follow) {
     chosen = person;
     mark();
     showPanel(true);
-    if (follow) centre(person, true);
+    if (follow || phone()) centre(person, true); // there the panel might cover the card
   }
 
   // the address names the person and the view, so Back works and a view can be shared; it
   // stays after the #, which browsers do not send to the server
   const address = () => `#${encodeURIComponent(people[root].id)}${view === "family" ? "" : `/${view}`}`;
   function place() {
-    if (view === "family") {
-      camera.scale = Math.max(0.6, Math.min(1, camera.scale));
+    fit(false);
+    const readable = phone() ? 0.8 : 0.75;
+    if (!fan && camera.scale < readable) { // too small to read: the person first
+      camera.scale = readable;
       centre(root, false);
-    } else fit(false);
+      if (view === "pedigree" && phone()) camera.x = 16 - cards.find((c) => c.person === root).x * camera.scale;
+      // no empty band above or below while there are generations to show there
+      const { height } = room(), ys = cards.map((c) => c.y * camera.scale);
+      const top = 40 - Math.min(...ys), bottom = height - 40 - Math.max(...ys) - CARD_H * camera.scale;
+      camera.y = top < bottom ? (top + bottom) / 2 : Math.max(bottom, Math.min(top, camera.y));
+      move();
+    }
   }
   function recentre(person) {
     root = chosen = person;
-    toggled.clear();
-    draw();
+    redraw();
     showPanel();
     place();
     history.pushState(null, "", address());
@@ -448,8 +639,7 @@ function start(app, data) {
     if (person === undefined && id && e) return; // another link on the page, as "skip to content"
     root = chosen = person === undefined ? data.start : person;
     view = ["pedigree", "fan"].includes(name) ? name : "family";
-    toggled.clear();
-    draw();
+    redraw();
     showPanel();
     place();
   }
@@ -499,7 +689,13 @@ function start(app, data) {
     const handle = on(".tree-handle");
     if (handle) {
       const { key } = handle.dataset, was = handle.getBoundingClientRect();
-      toggled.set(key, handle.getAttribute("aria-expanded") !== "true");
+      const opens = handle.getAttribute("aria-expanded") !== "true";
+      const before = lay(isOpen);
+      toggled.set(key, opens);
+      if (opens) { // and the small folds inside what has just appeared
+        const known = new Set([...before.handles.map((h) => h.key), ...toggled.keys()]);
+        for (const k of unfold(lay, isOpen, lay(isOpen).cards.length + BRANCH, known)) unfolded.add(k);
+      }
       draw();
       const now = world.querySelector(`[data-key="${key}"]`);
       if (now) { // the handle stays under the pointer while the tree changes around it
@@ -520,7 +716,7 @@ function start(app, data) {
       stage.focus({ preventScroll: true });
     } else if (on("[data-person]") && !(e.ctrlKey || e.metaKey || e.shiftKey)) {
       e.preventDefault(); // the card links to the person's page, for a new tab
-      if (travelled < 6 || !e.detail) { // no detail: a keyboard or a screen reader
+      if (travelled < 10 || !e.detail) { // no detail: a keyboard or a screen reader
         choose(Number(on("[data-person]").dataset.person));
       }
     }
@@ -567,8 +763,7 @@ function start(app, data) {
     const button = e.target.closest("[data-view]");
     if (!button) return;
     view = button.dataset.view;
-    toggled.clear();
-    draw();
+    redraw();
     place();
     history.pushState(null, "", address());
   });
@@ -613,7 +808,7 @@ function start(app, data) {
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { relations, familyView, pedigreeView, fanView, CARD_W, CARD_H };
+  module.exports = { relations, familyView, pedigreeView, fanView, unfold, usefulHandles, between, ENOUGH, CARD_W, CARD_H };
 } else {
   const app = document.getElementById("tree-app");
   fetch(app.dataset.index)

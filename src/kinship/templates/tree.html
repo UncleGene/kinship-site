@@ -7,6 +7,7 @@
 <noscript><p>{{ ui.tree.needs_js }} <a href="{{ surnames_url }}">{{ ui.surnames }}</a></p></noscript>
 <div class="tree-app" id="tree-app" data-index="{{ data_url }}" hidden>
 <div class="tree-bar">
+<a class="tree-back" id="tree-back" hidden></a>
 <div class="tree-views" role="group" aria-label="{{ ui.tree.view }}">
 <button type="button" data-view="family" aria-pressed="true">{{ ui.tree.family }}</button>
 <button type="button" data-view="pedigree" aria-pressed="false">{{ ui.tree.pedigree }}</button>

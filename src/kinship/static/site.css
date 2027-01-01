@@ -183,6 +183,12 @@ a.peek:hover, a.peek:focus-visible { background: var(--link); color: var(--card)
 header.pinned { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--rule); }
 header.pinned .masthead { border-bottom: 0; padding-bottom: 0.2rem; }
 header.pinned h1 { margin: 0.2rem 0 0.4rem; }
+/* the way to the interactive tree and, in its details, back to a person's page */
+.go-tree, .go-tree:visited { display: inline-flex; align-items: center; box-sizing: border-box; flex: none; min-height: 2.1rem; padding: 0.25rem 0.9rem; border: 1px solid var(--link); border-radius: 0.4rem; background: var(--link); color: var(--bg); font-weight: 600; text-decoration: none; }
+.go-tree:hover { text-decoration: underline; }
+.page-bar { display: flex; flex-wrap: wrap; gap: 0 0.6rem; align-items: start; }
+.page-bar .page-nav { min-width: 0; max-width: 100%; }
+.page-bar .go-tree { margin-bottom: 0.5rem; }
 .page-nav { overflow-x: auto; white-space: nowrap; padding: 0 0 0.5rem; }
 .page-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.3rem; }
 .page-nav a { display: inline-block; padding: 0.25rem 0.7rem; border: 1px solid var(--rule); border-radius: 1rem; background: var(--card); text-decoration: none; }
@@ -206,6 +212,8 @@ body:has(.tree-app) main { flex: 1; min-height: 0; }
 .tree-views { display: flex; gap: 0.3rem; }
 .tree-app button { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--rule); border-radius: 0.4rem; min-height: 44px; padding: 0.2rem 0.7rem; cursor: pointer; }
 .tree-app button[aria-pressed="true"] { border-color: var(--link); box-shadow: inset 0 0 0 1px var(--link); font-weight: 600; }
+.tree-back { box-sizing: border-box; min-height: 44px; line-height: 42px; max-width: 17rem; padding: 0 0.7rem; border: 1px solid var(--link); border-radius: 0.4rem; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-back, .tree-back:visited { color: var(--link); }
 .tree-find { position: relative; margin-left: auto; }
 .tree-find input { font: inherit; box-sizing: border-box; width: 17rem; max-width: 100%; min-height: 44px; padding: 0.2rem 0.6rem; border: 1px solid var(--line); border-radius: 0.4rem; background: var(--bg); color: var(--fg); }
 .tree-hits { position: absolute; right: 0; top: 100%; z-index: 9; width: 20rem; max-width: 85vw; max-height: 50vh; overflow: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 0.4rem; box-shadow: 0 2px 10px var(--shadow); }
@@ -248,7 +256,7 @@ body:has(.tree-app) main { flex: 1; min-height: 0; }
 .tree-app .tree-panel .close { position: absolute; right: 0.1rem; top: 0.1rem; min-width: 44px; border: 0; background: none; font-size: 1.3rem; }
 .tree-panel ul { list-style: none; margin: 0; padding: 0; }
 .tree-app .tree-panel li button { width: 100%; min-height: 28px; padding: 0.1rem 0; border: 0; background: none; color: var(--link); text-align: left; }
-.tree-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.5rem 0; }
+.tree-actions { clear: right; display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.5rem 0; }
 .fan g { cursor: pointer; }
 .fan text { fill: var(--fg); font-size: 12px; pointer-events: none; }
 .fan-place { stroke: var(--bg); stroke-width: 2; }
@@ -262,8 +270,30 @@ body:has(.tree-app) main { flex: 1; min-height: 0; }
 .fan-guide { fill: none; }
 @media (max-width: 40rem) {
 #tree-count { display: none; }
-.tree-find { margin-left: 0; flex: 1 1 12rem; }
+.tree-views { order: -1; flex: 1 0 100%; }
+.tree-back { flex: 0 1 auto; max-width: 48%; }
+.tree-find { margin-left: 0; flex: 1 1 6rem; }
 .tree-find input { width: 100%; }
 .tree-views button { padding: 0.2rem 0.5rem; }
-.tree-panel { top: auto; bottom: 0.5rem; left: 0.5rem; width: calc(100% - 4.8rem); max-width: none; max-height: 45%; }
+.tree-panel { top: auto; bottom: 3.9rem; left: 0.5rem; width: calc(100% - 1rem); max-width: none; max-height: 50%; }
+}
+@media (max-width: 40rem), (max-height: 30rem) { /* a phone, upright or on its side: room for the tree */
+body:has(.tree-app) .masthead { padding-bottom: 0.2rem; }
+body:has(.tree-app) .masthead nav { min-width: 0; max-width: 100%; overflow-x: auto; }
+body:has(.tree-app) .masthead ul { flex-wrap: nowrap; white-space: nowrap; }
+.tree-controls { grid-auto-flow: column; right: 0.5rem; bottom: 0.5rem; }
+.tree-app .tree-handle { height: 28px; min-width: 28px; border-radius: 14px; font-size: 13px; line-height: 26px; }
+.tree-handle::before { inset: -8px; }
+}
+@media (max-height: 30rem) and (min-width: 34rem) { /* on its side: everything on one line, details beside the tree */
+body:has(.tree-app) .masthead { flex-wrap: nowrap; padding-top: 0.4rem; }
+body:has(.tree-app) .brand { flex: 0 1 auto; min-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-panel { top: 0.4rem; bottom: auto; left: 0.4rem; width: 15rem; max-height: calc(100% - 0.8rem); }
+.tree-app:not([hidden]) { min-height: 0; }
+.tree-bar { flex-wrap: nowrap; padding: 0.2rem 0.5rem; }
+#tree-count { display: none; }
+.tree-views { order: 0; flex: none; }
+.tree-back { flex: 0 1 auto; }
+.tree-find { flex: 0 1 17rem; }
+.tree-find input { width: 100%; }
 }

@@ -35,7 +35,7 @@
 {% if person.claims or person.undated or person.shared or person.kinds or person.doubts or person.disputed or person.reader.overview %}{% set sections = sections + [("overview", ui.established)] %}{% endif %}
 {% if person.documents %}{% set sections = sections + [("documents", ui.documents ~ " (" ~ person.documents | length ~ ")")] %}{% endif %}
 {% if person.photos or person.headstones %}{% set sections = sections + [("photos", ui.photos ~ " (" ~ (person.photos | length + person.headstones | length) ~ ")")] %}{% endif %}
-{{ page_nav(sections) }}
+{{ page_nav(sections, person.reader.tree) }}
 {% endblock %}
 {% block main %}
 {% if person.certainty %}<div class="uncertain-notice" role="note"><p><span class="tag tag-uncertain">{{ person.certainty.label }}</span> {{ person.certainty.notice }}</p>{% if person.certainty.note %}<p>{{ t(person.certainty.note) }}</p>{% endif %}</div>{% endif %}

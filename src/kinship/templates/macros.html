@@ -123,12 +123,15 @@
 {% endfor %}
 {%- endmacro %}
 
-{% macro page_nav(sections) -%}
+{% macro page_nav(sections, tree=None) -%}
 {# links to this page's sections (external audit, 2026-11-17; ADR-063); `sections` is a list
-   of (anchor, label) pairs for the sections the page has #}
+   of (anchor, label) pairs for the sections the page has; `tree` leads to the interactive
+   tree (ADR-073) #}
+{% if tree %}<div class="page-bar"><a class="go-tree" href="{{ tree }}">{{ ui.open_tree }}</a>{% endif %}
 {% if sections | length > 1 %}
 <nav class="page-nav" aria-label="{{ ui.on_this_page }}"><ul>
 {% for anchor, label in sections %}<li><a href="#{{ anchor }}">{{ label }}</a></li>{% endfor %}
 </ul></nav>
 {% endif %}
+{% if tree %}</div>{% endif %}
 {%- endmacro %}

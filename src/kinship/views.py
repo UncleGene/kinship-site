@@ -721,6 +721,7 @@ class Lang:
         return {
             "title": self.text(self.area.title),
             "intro": intro,
+            "tree_url": self.url("/tree/") if self.area.has_tree else None,
             "search_url": self.url("/search/"),
             "search_index": self.url("/search/index.json"),
             "search_script": self.area.prefix + "/search/search.js",

@@ -7,6 +7,7 @@
 <p class="lede">{{ t(page.intro) }}</p>
 {% endif %}
 {{ search_box(page.search_url, page.search_index, page.search_script) }}
+{% if page.tree_url %}<p><a class="go-tree" href="{{ page.tree_url }}">{{ ui.open_tree }}</a></p>{% endif %}
 {% if page.branches %}
 <h2>{{ ui.branches }}</h2>
 <p class="small">{{ ui.branches_note }}</p>

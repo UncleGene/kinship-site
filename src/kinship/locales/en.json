@@ -32,7 +32,7 @@
   "sections": "Sections",
   "you_are_here": "You are here",
   "family_tree": "Family tree",
-  "open_tree": "Open in the interactive tree",
+  "open_tree": "Interactive tree",
   "tree": {
     "view": "Tree view",
     "family": "Family",
@@ -53,6 +53,7 @@
     "parents": "Parents",
     "partners": "Partners",
     "siblings": "Brothers and sisters",
+    "others": "Other partners and their children",
     "children": "Children",
     "close": "Close",
     "from_here": "Tree from here",

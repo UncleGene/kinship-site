@@ -59,7 +59,14 @@ ancestors, siblings, partners and descendants, a pedigree, and a fan chart of up
 Readers drag and zoom, unfold branches, search for a person and redraw the tree around them. Person
 and branch pages link to it. The bundle contract and import settings are unchanged.
 
-Half-siblings are listed in the side panel and drawn once the tree is centred on the shared parent.
+The tree opens branches by itself while it stays within 45 cards, and draws the other partners of
+the person’s parents with the half-siblings. Above the person, a side branch opens whole or stays
+folded, so no long row of relatives appears without their families. The fan chart writes every name
+in full, in smaller type where needed, and leaves research marks to the details. On a phone, upright
+or on its side, the site menu becomes one scrolling line, the tree starts at a readable size and
+details open over the tree. Person, branch and home pages lead to the tree with a solid button, kept
+in the pinned bar where there is one; the tree's own bar always leads back to the page of the person
+in the centre.
 The slice covers R-03, R-04, R-12, R-15 and R-19. See ADR-073 in the [design
 decisions](decisions.md). Not yet released.
 

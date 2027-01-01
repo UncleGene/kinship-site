@@ -86,6 +86,21 @@ close-up cut from a larger photo first. Who is alone is decided before hidden pe
 out: afterwards a photo of two would pass for a portrait and put a private face under a public name.
 People nobody has identified in a photo cannot be counted. The address keeps the person the tree is drawn around after the `#`, which browsers do not send to the server.
 
+Branches open by themselves, nearest first, up to 45 cards: for many people that is the whole tree,
+and then there is nothing to fold. A branch that would push two partners apart, with cousins
+standing between them, waits for the reader. Brothers, sisters, other partners and further
+descendants open with everyone below them, and only if the tree grows by at most three cards in
+width; otherwise they stay folded, because a long row with nothing under it costs more room than it
+explains. The brothers and sisters of the person in the centre, and the other partners of their
+parents with the half-siblings, are always shown. A branch the reader opens unfolds up to 15 cards
+further. An open branch offers to fold only if the reader opened it, or if the tree is too large to
+show whole and folding would hide at least eight cards. Opening everything would make a larger tree
+many screens wide. A parent’s other partners stand on that parent’s side with their children below,
+so half-siblings are drawn apart from full ones.
+
+The fan chart writes every name in full, in smaller type where needed, and carries no research marks:
+its places are too small for both, and the details panel shows them.
+
 The script has no dependencies. A charting library would bring a second one for drawing and would
 still need its own layout for siblings on both sides, so the layouts are our own, tested on a
 large invented family for overlapping cards.

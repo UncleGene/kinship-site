@@ -10,7 +10,7 @@
 {% if page.weeks %}{% set sections = sections + [("weeks", ui.by_week)] %}{% endif %}
 {% if page.narratives or page.also or page.entries %}{% set sections = sections + [("findings", ui.findings)] %}{% endif %}
 {% set sections = sections + [("people", ui.persons ~ " (" ~ page.count ~ ")")] %}
-{{ page_nav(sections) }}
+{{ page_nav(sections, page.tree.tree if page.tree) }}
 {% endblock %}
 {% block main %}
 {% if page.parents %}<p class="sub">{% for p in page.parents %}{{ member(p) }}{% if p.years %} <span class="years">{{ p.years }}</span>{% endif %}{% if not loop.last %} &amp; {% endif %}{% endfor %}</p>{% endif %}

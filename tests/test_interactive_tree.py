@@ -69,6 +69,12 @@ def test_layouts_keep_cards_apart_and_show_the_nearest_relatives():
     assert result["people"] > 150 and result["most"] > 60  # a family worth testing on
     assert (result["overlaps"], result["missing"]) == (0, 0)
     assert result["fans"] == result["people"]
+    # it opens what fits and no more, and a tree shown whole offers no folding
+    assert (result["overfull"], result["needless"]) == (0, 0) and result["whole"]
+    # no long row of relatives with their own families still folded
+    assert result["halves"] == 0 and result["aunts"] == [True, False]
+    assert result["twice"] == 0  # a couple with two records is one couple
+    assert result["parted"] == 0  # nobody stands between two partners
 
 
 def test_reader_moves_through_the_tree(tmp_path):
@@ -88,17 +94,72 @@ def test_reader_moves_through_the_tree(tmp_path):
     assert got["violations"] == []
 
 
+def large_family(files, _) -> None:
+    """Nine brothers of I1, each with five children: too many to show at once."""
+    people, families = files["persons.json"], files["families.json"]
+
+    def add(pid: str) -> str:
+        name = {"lang": "ru", "type": "birth", "given": "Глеб", "surname": pid}
+        people.append({"id": pid, "names": [name], "sex": "male", "visibility": "public"})
+        return pid
+
+    brothers = [add(f"I{100 + i}") for i in range(9)]
+    grandfather = {"id": "G90", "partners": [add("I99")], "children": ["I1", *brothers]}
+    families.append({**grandfather, "visibility": "public"})
+    for i, brother in enumerate(brothers):
+        kids = [add(f"I{200 + 10 * i + k}") for k in range(5)]
+        family = {"id": f"G{100 + i}", "partners": [brother], "children": kids}
+        families.append({**family, "visibility": "public"})
+    files["manifest.json"]["counts"].update(persons=len(people), families=len(families))
+
+
 def test_branches_fold_and_the_tree_is_redrawn_around_a_chosen_person(tmp_path):
-    site = built(tmp_path)
-    tree = data(site, "/family/en/tree/")
-    place = next(i for i, p in enumerate(tree["people"]) if p["id"] == "I3")
-    steps = ["open", f"handle:parents:{place}", f"handle:parents:{place}", "key:ArrowUp", "root"]
-    states = node("tree_page.cjs", str(site), "/family/en/tree/#I3", json.dumps(steps))["states"]
-    whole, folded, unfolded, above, redrawn = states
-    assert len(folded["cards"]) < len(whole["cards"]) == len(unfolded["cards"])
-    assert [f"parents:{place}", "false"] in folded["handles"]
-    assert above["chosen"] != whole["chosen"]
+    site = built(tmp_path, large_family)
+    url = "/family/en/tree/#I3"
+    (first,) = run(site, url, "open")
+    shut = next(key for key, is_open in first["handles"] if is_open == "false")
+    opened, folded, above, redrawn = run(
+        site, url, f"handle:{shut}", f"handle:{shut}", "key:ArrowUp", "root"
+    )
+    assert len(opened["cards"]) > len(first["cards"]) == len(folded["cards"])
+    assert [shut, "true"] in opened["handles"] and [shut, "false"] in folded["handles"]
+    assert above["chosen"] != first["chosen"]
     assert redrawn["hash"] in ("#I1", "#I2") and redrawn["chosen"] == above["chosen"]
+
+
+def test_the_ways_into_the_tree_and_back_to_a_person_are_buttons(tmp_path):
+    site = built(tmp_path)
+    for prefix in ("", "/en", "/family", "/family/en"):
+        for url, target in (("/", ""), ("/person/I3/", "#I3")):
+            button = f'<a class="go-tree" href="{prefix}/tree/{target}">'
+            assert page(site, prefix + url).count(button) == 1, prefix + url
+    (first,) = run(site, "/family/en/tree/#I3", "open")
+    assert first["way"][:2] == [False, "/family/en/person/I3/"]
+    assert first["way"][2].startswith("← ")
+    *_, redrawn = run(site, "/family/en/tree/#I3", "key:ArrowUp", "root")
+    pid = redrawn["hash"].removeprefix("#")
+    assert pid != "I3" and redrawn["way"][1] == f"/family/en/person/{pid}/"
+
+
+def test_a_small_tree_is_shown_whole_without_handles(tmp_path):
+    (state,) = run(built(tmp_path), "/family/en/tree/#I3", "open")
+    assert state["cards"] and state["handles"] == []
+
+
+def test_half_siblings_and_the_other_partner_are_drawn(tmp_path):
+    def mutate(files, _):
+        for pid, given in (("I50", "Вера"), ("I51", "Олег")):
+            name = {"lang": "ru", "type": "birth", "given": given, "surname": "Новикова"}
+            files["persons.json"].append(
+                {"id": pid, "names": [name], "sex": "unknown", "visibility": "public"}
+            )
+        family = {"id": "G50", "partners": ["I1", "I50"], "children": ["I51"]}
+        files["families.json"].append({**family, "visibility": "public"})
+        files["manifest.json"]["counts"]["persons"] += 2
+        files["manifest.json"]["counts"]["families"] += 1
+
+    (state,) = run(built(tmp_path, mutate), "/family/tree/#I3", "open")
+    assert {"/family/person/I50/", "/family/person/I51/"} <= set(state["links"])
 
 
 def test_an_unknown_address_opens_the_starting_person(tmp_path):
@@ -110,15 +171,18 @@ def run(site: Path, url: str, *steps: str) -> list[dict]:
     return node("tree_page.cjs", str(site), url, json.dumps(steps))["states"]
 
 
-def test_research_marks_are_words_on_cards_and_in_the_fan(tmp_path):
+def test_research_marks_are_words_on_cards_and_the_fan_has_whole_names_only(tmp_path):
     """Colour or a dashed edge alone would not tell everyone (WCAG 1.4.1)."""
     site = built(tmp_path)
     people = {p["id"]: p for p in data(site, "/family/en/tree/")["people"] if "id" in p}
     marks = people["I1"]["m"]  # I3's father
     cards, fan = run(site, "/family/en/tree/#I3", "open", "view:fan")
     words = {"new": "new", "questioned": "in question"}
-    father = next(t for t in fan["titles"] if t.startswith(people["I1"]["n"]))
-    assert marks and all(words[m] in cards["tags"] and words[m] in father for m in marks)
+    assert marks and all(words[m] in cards["tags"] for m in marks)
+    for pid in ("I1", "I2", "I3"):
+        words_shown = " ".join(" ".join(place) for place in fan["fan"])
+        assert all(word in words_shown for word in people[pid]["n"].split())
+    assert not any("…" in line or line in words.values() for place in fan["fan"] for line in place)
 
 
 def test_keyboard_keeps_its_place(tmp_path):
@@ -138,13 +202,12 @@ def test_other_links_on_the_page_leave_the_tree_alone(tmp_path):
 
 
 def test_folding_the_chosen_person_away_chooses_the_centre(tmp_path):
-    site = built(tmp_path)
-    place = next(
-        i for i, p in enumerate(data(site, "/family/en/tree/")["people"]) if p["id"] == "I3"
-    )
-    steps = ("open", "card:Anna", f"handle:parents:{place}")
-    opened, chosen, folded = run(site, "/family/en/tree/#I3", *steps)
-    assert chosen["chosen"] != opened["chosen"] == folded["chosen"]
+    site = built(tmp_path, large_family)
+    url = "/family/en/tree/#I3"
+    (first,) = run(site, url, "open")
+    fold = next(key for key, is_open in first["handles"] if key.startswith("siblings:"))
+    *_, chosen, folded = run(site, url, f"handle:{fold}", "card:I100", f"handle:{fold}")
+    assert "I100" in chosen["chosen"][0] and folded["chosen"] == first["chosen"]
     assert folded["tabstops"] == 1
 
 
